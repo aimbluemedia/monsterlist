@@ -350,6 +350,102 @@ function toutify_sites_encode(array $keys): string
 }
 
 /**
+ * Fill in toutify_sites by asking about each listing's WEB ADDRESS.
+ *
+ * The other refresh below works from toutify_website_id, which only a
+ * listing that has been pushed to Toutify by scripts/toutify-listings has.
+ * This one needs nothing but a website column and no credentials at all —
+ * /api/v1/sites is public — so it reaches every listing on the site.
+ *
+ * That matters because MonsterScore now reads this column. A score that is
+ * only right for the handful of listings somebody remembered to link is
+ * worse than no score, because it ranks the rest below them for no reason.
+ *
+ * Resumable by design. There are thousands of listings and one HTTPS call
+ * each, which is far more than a page request or a shared host's patience
+ * allows, so each run takes the next slice and leaves a cursor behind.
+ * Running it repeatedly walks the whole directory and wraps round.
+ */
+function toutify_sites_refresh_by_url(int $maxSeconds = 20, int $maxListings = 0): array
+{
+    $r = ['asked' => 0, 'updated' => 0, 'unchanged' => 0, 'unreachable' => 0,
+          'error' => '', 'stopped' => '', 'wrapped' => false, 'remaining' => 0];
+
+    if (!column_exists('businesses', 'toutify_sites')) {
+        $r['error'] = 'The database has no businesses.toutify_sites column yet.';
+        return $r;
+    }
+
+    $started = time();
+    $cursor  = (int)setting('toutify_sites_cursor', '0');
+
+    while (true) {
+        if ($maxSeconds  > 0 && time() - $started >= $maxSeconds) { $r['stopped'] = 'time budget reached'; break; }
+        if ($maxListings > 0 && $r['asked'] >= $maxListings)      { $r['stopped'] = 'listing budget reached'; break; }
+
+        $batch = rows("SELECT id, website, toutify_sites FROM businesses
+                        WHERE id > ? AND website IS NOT NULL AND TRIM(website) <> ''
+                     ORDER BY id LIMIT 25", [$cursor]);
+
+        if (!$batch) {
+            // Off the end: the pass is complete. The cursor goes back to the
+            // top for NEXT time, and this run stops. Carrying on round from
+            // here would re-ask Toutify about listings this same run has
+            // just asked about — one wasted call per listing in the
+            // directory, every time a run happened to reach the end.
+            if ($cursor !== 0) { $cursor = 0; $r['wrapped'] = true; }
+            break;
+        }
+
+        foreach ($batch as $row) {
+            if ($maxSeconds  > 0 && time() - $started >= $maxSeconds) { $r['stopped'] = 'time budget reached'; break 2; }
+            if ($maxListings > 0 && $r['asked'] >= $maxListings)      { $r['stopped'] = 'listing budget reached'; break 2; }
+
+            $cursor = (int)$row['id'];
+            setting_save('toutify_sites_cursor', (string)$cursor);
+            $r['asked']++;
+
+            $q = toutify_issuer() . '/api/v1/sites?group=main,promo&url='
+               . rawurlencode(trim((string)$row['website']));
+            [$code, $body] = toutify_http('GET', $q, null, [], 1, 10);
+
+            // A failed call leaves the column exactly as it was. This is the
+            // one place that must not treat "could not ask" as "the answer
+            // is none": doing so would quietly strip points off every
+            // listing in the batch the moment Toutify hiccuped.
+            if ($code !== 200 || !is_array($body) || !isset($body['sites']) || !is_array($body['sites'])) {
+                $r['unreachable']++;
+                continue;
+            }
+
+            $on = [];
+            foreach ($body['sites'] as $s) {
+                if (!is_array($s) || empty($s['active'])) continue;
+                $k = strtolower(trim((string)($s['service'] ?? '')));
+                if ($k !== '' && !in_array($k, $on, true)) $on[] = $k;
+            }
+
+            $new = toutify_sites_encode($on);
+            if ($new === (string)($row['toutify_sites'] ?? '')) { $r['unchanged']++; continue; }
+            q('UPDATE businesses SET toutify_sites = ? WHERE id = ?', [$new, (int)$row['id']]);
+            $r['updated']++;
+        }
+    }
+
+    setting_save('toutify_sites_cursor', (string)$cursor);
+    // A completed pass has nothing left even though the cursor is back at
+    // zero; without this the caller would be told to press again forever.
+    $r['remaining'] = $r['wrapped'] ? 0
+        : (int)scalar("SELECT COUNT(*) FROM businesses
+                        WHERE id > ? AND website IS NOT NULL AND TRIM(website) <> ''", [$cursor]);
+    // When the pass finished, remember that it did. A cursor back at zero
+    // looks exactly like one that has never moved, so without this the
+    // Diagnostics page would go on inviting a run that has just been done.
+    if ($r['wrapped']) setting_save('toutify_sites_pass_at', (string)time());
+    return $r;
+}
+
+/**
  * Fill in toutify_sites for every listing already linked to a Toutify website.
  *
  * Pages GET /api/v1/sites/websites until next_cursor comes back empty and

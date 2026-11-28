@@ -26,11 +26,36 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit("Not found\n"); }
 
 require dirname(__DIR__) . '/app/bootstrap.php';
 
-$dry = false;
+$dry = false; $byUrl = false; $all = false;
 foreach (array_slice($argv, 1) as $arg) {
-    if ($arg === '--dry-run') { $dry = true; continue; }
-    fwrite(STDERR, "Unknown option: $arg\nUsage: php scripts/toutify-sites-refresh.php [--dry-run]\n");
+    if ($arg === '--dry-run') { $dry   = true; continue; }
+    if ($arg === '--by-url')  { $byUrl = true; continue; }
+    if ($arg === '--all')     { $all   = true; continue; }
+    fwrite(STDERR, "Unknown option: $arg\n"
+         . "Usage: php scripts/toutify-sites-refresh.php [--dry-run]\n"
+         . "       php scripts/toutify-sites-refresh.php --by-url [--all]\n");
     exit(2);
+}
+
+// --by-url asks about each listing's web address instead of its Toutify
+// website id. Public endpoint, no credentials, and it reaches every listing
+// with a website rather than only the ones already pushed to Toutify.
+// MonsterScore reads the column this fills, so this is the mode that makes
+// the five-points-per-site bonus true for the whole directory.
+if ($byUrl) {
+    if ($dry) { fwrite(STDERR, "--dry-run is not available with --by-url.\n"); exit(2); }
+    $round = 0;
+    do {
+        // No time budget on the command line — there is no page waiting.
+        $r = toutify_sites_refresh_by_url(0, $all ? 0 : 500);
+        if ($r['error'] !== '') { fwrite(STDERR, $r['error'] . "\n"); exit(1); }
+        $round++;
+        printf("  asked %d  updated %d  unchanged %d  could not reach Toutify %d  left to do %d\n",
+               $r['asked'], $r['updated'], $r['unchanged'], $r['unreachable'], $r['remaining']);
+        if (!$all || $r['asked'] === 0) break;
+    } while ($r['remaining'] > 0);
+    echo "\n  Done. Run it again any time; it picks up where it left off.\n";
+    exit(0);
 }
 
 $linked = (int)scalar("SELECT COUNT(*) FROM businesses

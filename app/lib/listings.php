@@ -679,6 +679,26 @@ function monster_score(array $b): int
     $social = json_decode((string)($b['social'] ?? ''), true);
     if (is_array($social) && array_filter($social)) $score += 8;
 
+    // Toutify — the sister sites this business is actually on. Five each.
+    //
+    // Read from the STORED column, never from Toutify's API. This function
+    // runs once per listing over a pool of sixty to rank one homepage
+    // section, and sixty HTTPS calls to another company to draw six cards is
+    // not a trade anybody would make. scripts/toutify-sites-refresh keeps
+    // the column current.
+    //
+    // MonsterList itself does not count. Every listing here is on
+    // MonsterList, so counting it would hand every row the same five points
+    // — a constant, which is the one thing a ranking signal must not be.
+    $tfSites = toutify_sites_for($b);
+    if ($tfSites) {
+        $score += 5 * count(array_diff($tfSites, [TOUTIFY_HERE]));
+    }
+
+    // Still out of 100, so every band, badge and comparison on the site goes
+    // on meaning what it did. A listing already near the top therefore sees
+    // only part of the Toutify bonus — which is the usual behaviour of a
+    // bounded score, not a bug in this bit.
     return max(0, min(100, $score));
 }
 

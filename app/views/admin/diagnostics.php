@@ -85,12 +85,17 @@
         $tsLinked = (int)scalar("SELECT COUNT(*) FROM businesses
                                   WHERE toutify_website_id IS NOT NULL AND TRIM(toutify_website_id) <> ''");
         $tsSaved  = $tsCol ? (int)scalar('SELECT COUNT(toutify_sites) FROM businesses') : 0;
+        $tsWeb    = (int)scalar("SELECT COUNT(*) FROM businesses WHERE website IS NOT NULL AND TRIM(website) <> ''");
+        $tsCur    = (int)setting('toutify_sites_cursor', '0');
+        $tsLeft   = $tsCol ? (int)scalar("SELECT COUNT(*) FROM businesses
+                                           WHERE id > ? AND website IS NOT NULL AND TRIM(website) <> ''", [$tsCur]) : 0;
   ?>
   <div class="card card-pad" style="margin:0 0 14px">
-    <h3 style="margin-top:0">Toutify sites on listings <span class="mute" style="font-weight:400;font-size:.8rem">(record only)</span></h3>
+    <h3 style="margin-top:0">Toutify sites on listings</h3>
     <p class="mute" style="font-size:.9rem;margin:.2rem 0 .6rem">
-      Storefront cards do not read this — they ask Toutify about each listing's web address
-      as the page is built. This is a local copy of the same fact.
+      <b>MonsterScore reads this</b> — five points per active Toutify site, MonsterList itself
+      not counted. Storefront cards do not: they ask Toutify about each listing's web address as
+      the page is built. Keep this column current or the scores are wrong.
     </p>
     <p class="mute" style="font-size:.9rem;margin:.2rem 0 .8rem">
       <?= $tsCol ? '✅' : '❌' ?> businesses.toutify_sites &nbsp;·&nbsp;
@@ -104,13 +109,38 @@
       <p class="mute" style="font-size:.9rem">No listing carries a Toutify website id yet, so there is
         nothing to match on. <code>scripts/toutify-listings.php</code> is what sets them.</p>
     <?php else: ?>
+      <?php // By web address first: it is the one that reaches every listing
+            // rather than only the ones pushed to Toutify, so it is the one
+            // that makes the score right, and it needs no credentials. ?>
+      <form method="post" style="margin:0 0 10px">
+        <?= csrf_field() ?>
+        <?php // "to go" only while a pass is part-way through. A cursor back
+              // at zero is a finished pass, not an untouched one, and the
+              // difference is the timestamp. ?>
+        <?php $tsPass = (int)setting('toutify_sites_pass_at', '0'); ?>
+        <button class="btn btn-primary" name="action" value="toutify_sites_by_url">
+          Refresh by web address<?= $tsCur > 0 && $tsLeft > 0 ? ' (' . number_format($tsLeft) . ' to go)' : '' ?>
+        </button>
+        <?php if ($tsCur === 0 && $tsPass > 0): ?>
+          <span class="mute" style="margin-left:8px;font-size:.84rem">last full pass
+            <?= e(date('j M Y, H:i', $tsPass)) ?></span>
+        <?php endif; ?>
+        <span class="mute" style="margin-left:10px;font-size:.88rem">
+          Asks Toutify about each of the <?= number_format($tsWeb) ?> listing<?= $tsWeb === 1 ? '' : 's' ?>
+          with a web address. Runs for 20 seconds at a time and remembers where it got to — press it again
+          until it says the whole directory is done. A listing Toutify cannot be reached about is left alone.
+        </span>
+      </form>
+      <?php if ($tsLinked > 0): ?>
       <form method="post" style="margin:0">
         <?= csrf_field() ?>
-        <button class="btn btn-primary" name="action" value="toutify_sites_refresh">Fetch sites from Toutify</button>
+        <button class="btn btn-ghost" name="action" value="toutify_sites_refresh">Refresh by Toutify website id</button>
         <button class="btn btn-ghost" name="action" value="toutify_sites_dry">Dry run</button>
-        <span class="mute" style="margin-left:10px;font-size:.88rem">Reads Toutify and writes one column.
-          Changes nothing on Toutify, and does the same thing every time it is run.</span>
+        <span class="mute" style="margin-left:10px;font-size:.88rem">Only the
+          <?= number_format($tsLinked) ?> listing<?= $tsLinked === 1 ? '' : 's' ?> already pushed to Toutify.
+          Needs the client secret.</span>
       </form>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 

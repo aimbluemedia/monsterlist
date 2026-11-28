@@ -599,6 +599,27 @@ if ($sub === 'dashboard') {
     // is no use at all on a host reached through git pull and phpMyAdmin — and
     // a one-off job that can only be run a way the owner cannot reach is a
     // feature that never switches on. Same function either way.
+    // The by-address refresh: public endpoint, every listing with a website,
+    // no credentials. This is the one that makes the MonsterScore bonus true
+    // across the directory, so it gets its own button and its own message.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'toutify_sites_by_url') {
+        csrf_check();
+        require_superadmin();
+        $ts = toutify_sites_refresh_by_url(20);
+        if ($ts['error'] !== '') {
+            flash_set('error', $ts['error']);
+        } else {
+            $msg = 'Asked Toutify about ' . $ts['asked'] . ' listing' . ($ts['asked'] === 1 ? '' : 's') . ': '
+                 . $ts['updated'] . ' changed, ' . $ts['unchanged'] . ' already right'
+                 . ($ts['unreachable'] ? ', ' . $ts['unreachable'] . ' could not be reached (left alone)' : '')
+                 . '. ' . ($ts['remaining'] > 0
+                     ? $ts['remaining'] . ' still to do — press it again.'
+                     : 'That is the whole directory.');
+            flash_set($ts['unreachable'] && !$ts['updated'] ? 'error' : 'success', $msg);
+        }
+        redirect('/superadmin/diagnostics');
+    }
+
     if ($_SERVER['REQUEST_METHOD'] === 'POST'
         && in_array(post('action'), ['toutify_sites_refresh', 'toutify_sites_dry'], true)) {
         csrf_check();
