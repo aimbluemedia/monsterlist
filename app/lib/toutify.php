@@ -251,6 +251,8 @@ function toutify_icon(string $name): string
         // The stand-in for a Toutify site this build has never heard of.
         'globe'     => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>'
                      . '<path d="M12 3a15 15 0 010 18a15 15 0 010-18z"/>',
+        // Not a product — the member's own listing, on the dashboard steps.
+        'home'      => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/>',
     ];
     if (!isset($paths[$name])) return '';
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '

@@ -98,7 +98,7 @@ $navIcon = function (string $n): string {
       [$navCtaTxt, $navCtaUrl] = !$navBiz1
           ? ['Add my business', '/members/listings/new']
           : (($navBiz1['status'] ?? '') !== 'live'
-              ? ['Finish my listing', '/members/listings/' . (int)$navBiz1['id'] . '/edit']
+              ? ['Finish my listing', '/members/listings/edit?id=' . (int)$navBiz1['id']]
               : ['Promote my listing', '/members/promotions']);
     ?>
     <a class="mb-cta" href="<?= e($navCtaUrl) ?>"><span aria-hidden="true">+</span> <?= e($navCtaTxt) ?></a>

@@ -11,43 +11,134 @@
       <div class="card stat"><div class="n"><?= $plan['analytics'] ? (int)$stats['views'] : '—' ?></div><div class="l">Views (30d)</div></div>
       <div class="card stat"><div class="n"><?= $plan['analytics'] ? (int)$stats['clicks'] : '—' ?></div><div class="l">Website clicks (30d)</div></div>
     </div>
-      <?php // The sister tools and whether this member has them active.
+      <?php // The sister sites and whether this member's website is on them.
             //
-            // The state is read here, not set: Toutify owns it. What Toutify
-            // does not yet do is tell us — no claim and no webhook event
-            // carries it — so until that changes the flags are set by staff,
-            // and a card that is off links out to go and activate it.
-            //
-            // Shown whether or not users.toutify_tools exists. Without the
-            // column every card reads Not active, which is true and still
-            // useful — the member sees what the account covers and can click
-            // through. toutify_tools_for() returns all-false for a row with no
-            // such field, so nothing below needs to know either way.
-            $dtTools = toutify_tools_for($u);
-            $dtAll   = [];
-            foreach (toutify_products() as $dtP) $dtAll[$dtP['key']] = $dtP;
+            // Read from the SAME live call the storefront makes — one listing
+            // per account, so one call, cached five minutes. It used to read
+            // the staff-set member flags, which now disagree with the
+            // storefront and with the steps below. Two different answers to
+            // one question on one screen is worse than either answer.
+            $dtBiz   = $listings[0] ?? null;
+            $dtCards = toutify_site_cards_for($dtBiz['website'] ?? null);
             $dtBy    = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
+
+            $dtOn = $dtMeta = [];
+            foreach ($dtCards as $dtC) { $dtOn[$dtC['key']] = $dtC['active']; $dtMeta[$dtC['key']] = $dtC; }
+
+            // MonsterList is dropped from the member's own tool cards. The
+            // storefront shows it because a visitor there is being told where
+            // else this business appears; a member reading their MonsterList
+            // dashboard already knows they are on MonsterList, and the row is
+            // built for four.
+            $dtTools = array_values(array_filter($dtCards, fn($c) => $c['key'] !== TOUTIFY_HERE));
       ?>
+
+      <?php // -----------------------------------------------------------
+            // What to do next, in order. Steps two to four are the sister
+            // sites, so they tick themselves the moment Toutify says the
+            // website is on one — nothing here to mark complete by hand,
+            // and nothing that can claim done when it is not.
+            //
+            // Step one is this site's own: a listing is never finished, so
+            // "done" is a MonsterScore worth having rather than a box.
+            $dsTarget = 70;
+            $dsScore  = $dtBiz ? monster_score($dtBiz) : 0;
+
+            $dsSteps = [
+              ['icon' => 'home', 'title' => 'Optimize your listing',
+               'text' => 'Logo, photos, services, opening hours and a description that sells — '
+                       . 'the fuller the page, the higher it ranks and the more of it an AI assistant can quote.',
+               'done' => $dtBiz !== null && $dsScore >= $dsTarget,
+               'note' => $dtBiz ? 'MonsterScore ' . $dsScore . ' of 100 — ' . $dsTarget . ' is the mark' : null,
+               'cta'  => $dtBiz ? 'Improve my listing' : 'Add my business',
+               'url'  => $dtBiz ? '/members/listings/edit?id=' . (int)$dtBiz['id'] : '/members/listings/new',
+               'ext'  => false],
+
+              ['icon' => 'star', 'title' => 'Add customer reviews', 'key' => 'promomonster',
+               'text' => 'Ask every customer for a review and show what comes back. Reviews are the single '
+                       . 'biggest thing a stranger reads before they call.'],
+
+              ['icon' => 'form', 'title' => 'Add lead form', 'key' => 'leadcrazy',
+               'text' => 'Turn the people already reading your page into quote requests, instead of hoping '
+                       . 'they remember to ring.'],
+
+              ['icon' => 'megaphone', 'title' => 'Add new content', 'key' => 'contentvendor',
+               'text' => 'Posts and pages written for you on a schedule, so there is always something new '
+                       . 'for search engines and customers to find.'],
+            ];
+
+            // Fill the three site-backed steps from the live answer.
+            foreach ($dsSteps as $dsI => $dsS) {
+              if (empty($dsS['key'])) continue;
+              $dsC = $dtMeta[$dsS['key']] ?? null;
+              $dsSteps[$dsI]['done'] = $dsC !== null && $dsC['active'];
+              $dsSteps[$dsI]['note'] = null;
+              $dsSteps[$dsI]['cta']  = 'Switch on ' . ($dsC['name'] ?? $dsS['title']);
+              $dsSteps[$dsI]['url']  = $dsC['url'] ?? '';
+              $dsSteps[$dsI]['ext']  = true;
+            }
+
+            $dsDone = count(array_filter($dsSteps, fn($s) => !empty($s['done'])));
+            $dsNext = null;
+            foreach ($dsSteps as $dsI => $dsS) { if (empty($dsS['done'])) { $dsNext = $dsI; break; } }
+      ?>
+      <section class="ds">
+        <span class="ds-flag">Start here first</span>
+        <div class="ds-head">
+          <div>
+            <h2>Finish these <?= count($dsSteps) ?> steps to get found</h2>
+            <p>Each one puts your business in front of more people — and they are all included
+              in your <?= e($dtBy) ?> membership.</p>
+          </div>
+          <div class="ds-prog">
+            <b><?= $dsDone ?> of <?= count($dsSteps) ?> done</b>
+            <?php // aria-hidden: the bar is a picture of the number beside it,
+                  // and a screen reader should hear "2 of 4 done" once. ?>
+            <span class="ds-bar" aria-hidden="true">
+              <i style="width:<?= (int)round($dsDone / count($dsSteps) * 100) ?>%"></i>
+            </span>
+          </div>
+        </div>
+        <div class="ds-grid">
+          <?php foreach ($dsSteps as $dsI => $dsS): ?>
+            <div class="ds-card<?= !empty($dsS['done']) ? ' ds-done' : '' ?><?= $dsI === $dsNext ? ' ds-next' : '' ?>">
+              <?php if ($dsI === $dsNext): ?><span class="ds-badge">Do this next</span><?php endif; ?>
+              <span class="ds-ico"><?= empty($dsS['key']) ? toutify_icon($dsS['icon']) : toutify_service_icon($dsS['key']) ?></span>
+              <span class="ds-n">Step <?= $dsI + 1 ?></span>
+              <h3><?= e($dsS['title']) ?></h3>
+              <p><?= e($dsS['text']) ?></p>
+              <?php if (!empty($dsS['done'])): ?>
+                <span class="ds-chip ds-chip-done">&#10003; Done</span>
+              <?php elseif (!empty($dsS['url'])): ?>
+                <a class="ds-chip ds-chip-go" href="<?= e($dsS['url']) ?>"<?= !empty($dsS['ext']) ? ' rel="noopener"' : '' ?>>
+                  <?= e($dsS['cta']) ?> &rarr;</a>
+              <?php else: ?>
+                <span class="ds-chip ds-chip-off">Ask us to switch it on</span>
+              <?php endif; ?>
+              <?php if (!empty($dsS['note'])): ?>
+                <span class="ds-note"><?= e($dsS['note']) ?></span>
+              <?php endif; ?>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      </section>
+
       <div class="card card-pad dt-card">
         <div class="dt-head">
           <h3>Your <?= e($dtBy) ?> tools</h3>
           <span>One account covers all of them. Switching one on happens on <?= e($dtBy) ?>.</span>
         </div>
         <div class="dt-grid">
-          <?php foreach (toutify_tool_keys() as $dtKey): ?>
-            <?php
-              $dtD  = $dtAll[$dtKey] ?? null;
-              if (!$dtD) continue;
-              $dtOn = !empty($dtTools[$dtKey]);
-            ?>
-            <div class="dt-tool<?= $dtOn ? ' dt-on' : '' ?>">
-              <span class="dt-ico"><?= toutify_icon($dtD['icon']) ?></span>
+          <?php foreach ($dtTools as $dtD): ?>
+            <?php $dtIsOn = $dtD['active']; ?>
+            <div class="dt-tool<?= $dtIsOn ? ' dt-on' : '' ?>">
+              <span class="dt-ico"><?= toutify_service_icon($dtD['key']) ?></span>
               <b><?= e($dtD['name']) ?></b>
-              <em><?= e($dtD['short'] ?? '') ?></em>
-              <span class="dt-state"><i></i><?= $dtOn ? 'Active' : 'Not active' ?></span>
-              <?php if (!$dtOn && $dtD['url'] !== ''): ?>
+              <em><?= e($dtD['summary']) ?></em>
+              <span class="dt-state"><i></i><?= $dtIsOn ? 'Active' : 'Not active' ?></span>
+              <?php if (!$dtIsOn && $dtD['url'] !== ''): ?>
                 <a class="dt-go" href="<?= e($dtD['url']) ?>" rel="noopener">Activate &rarr;</a>
-              <?php elseif (!$dtOn): ?>
+              <?php elseif (!$dtIsOn): ?>
                 <span class="dt-go dt-go-off">Ask us to switch it on</span>
               <?php endif; ?>
             </div>

@@ -2116,3 +2116,40 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
 .side-nav a{display:flex;align-items:center;gap:11px}
 .side-nav a svg{width:18px;height:18px;flex:none;opacity:.75}
 .side-nav a.active svg{opacity:1}
+
+/* member dashboard — the numbered steps above the tool cards */
+.ds{margin:0 0 20px}
+.ds-flag{display:inline-block;margin-bottom:12px;padding:8px 18px;border-radius:999px;
+  background:var(--red);color:#fff;font-size:.74rem;font-weight:800;letter-spacing:1.1px;text-transform:uppercase}
+.ds-head{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+/* the heading block takes the room, the progress block keeps its own */
+.ds-head > div:first-child{flex:1 1 300px;min-width:0}
+.ds-head h2{margin:0 0 4px;font-size:clamp(1.3rem,2.6vw,1.9rem);font-weight:800;letter-spacing:-.4px}
+.ds-head p{margin:0;color:var(--mute);font-size:.94rem;max-width:62ch}
+.ds-prog{flex:0 0 190px;text-align:right}
+.ds-prog b{display:block;margin-bottom:7px;color:var(--accent);font-size:.95rem;font-weight:800}
+.ds-bar{display:block;height:7px;border-radius:99px;background:var(--border);overflow:hidden}
+.ds-bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .4s}
+.ds-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.ds-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.ds-grid{grid-template-columns:minmax(0,1fr)}.ds-prog{flex:1 1 100%;text-align:left}}
+.ds-card{position:relative;display:flex;flex-direction:column;padding:20px;border-radius:14px;
+  background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow)}
+.ds-next{border-color:#f7c9c9;background:#fffafa}
+.ds-done{border-color:#bfe8d9;background:#f6fdfa}
+.ds-badge{position:absolute;top:14px;right:14px;padding:6px 12px;border-radius:999px;
+  background:var(--red);color:#fff;font-size:.72rem;font-weight:800}
+.ds-ico{display:flex;align-items:center;justify-content:center;width:46px;height:46px;margin-bottom:14px;
+  border-radius:12px;background:var(--accent);color:#fff}
+.ds-ico svg{width:23px;height:23px}
+.ds-done .ds-ico{background:var(--green)}
+.ds-n{font-size:.7rem;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--faint)}
+.ds-card h3{margin:3px 0 7px;font-size:1.12rem;font-weight:800;letter-spacing:-.2px}
+.ds-card p{margin:0 0 14px;color:var(--mute);font-size:.88rem;line-height:1.5}
+.ds-chip{margin-top:auto;align-self:flex-start;padding:9px 15px;border-radius:10px;
+  font-size:.85rem;font-weight:700}
+.ds-chip-go{background:var(--accent);color:#fff}
+.ds-chip-go:hover{background:#1d4fd8}
+.ds-chip-done{background:var(--green-soft);color:#07815a}
+.ds-chip-off{background:var(--bg);color:var(--mute);font-weight:600}
+.ds-note{margin-top:9px;font-size:.78rem;color:var(--faint)}
