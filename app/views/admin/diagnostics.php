@@ -73,6 +73,46 @@
     </form>
   <?php endif; ?>
 
+  <?php // Storefront addresses that no longer match the business name.
+        // Counted here rather than only after pressing, because this changes
+        // public URLs and nobody should have to press a button to find out
+        // whether it was going to do anything.
+        $sgStale = listings_with_stale_slugs(200);
+  ?>
+  <div class="card card-pad" style="margin:0 0 14px">
+    <h3 style="margin-top:0">Storefront addresses</h3>
+    <p class="mute" style="font-size:.9rem;margin:.2rem 0 .8rem">
+      Every address should be the business name in dashes — <code>Top Hat Chauffeurs</code> →
+      <code>/top-hat-chauffeurs</code>. A listing renamed after it was created keeps its old address
+      until this is run. The old address is recorded and redirects (301) afterwards, so existing
+      links, bookmarks and search results keep working.
+    </p>
+    <?php if (!$sgStale): ?>
+      <p class="mute" style="font-size:.9rem;margin:0">✅ Every address already matches its business name.</p>
+    <?php else: ?>
+      <div class="table-wrap table-narrow" style="margin-bottom:10px">
+        <table class="table">
+          <tr><th>Business</th><th>Address now</th><th>Would become</th></tr>
+          <?php foreach (array_slice($sgStale, 0, 10) as $sgC): ?>
+            <tr><td><?= e($sgC['name']) ?></td>
+                <td class="mute"><code>/<?= e($sgC['slug']) ?></code></td>
+                <td><code>/<?= e($sgC['new_slug']) ?></code></td></tr>
+          <?php endforeach; ?>
+        </table>
+      </div>
+      <?php if (count($sgStale) > 10): ?>
+        <p class="mute" style="font-size:.86rem;margin:0 0 8px">…and <?= count($sgStale) - 10 ?> more.</p>
+      <?php endif; ?>
+      <form method="post" style="margin:0">
+        <?= csrf_field() ?>
+        <button class="btn btn-ghost" name="action" value="fix_slugs_dry">Dry run</button>
+        <button class="btn btn-primary" name="action" value="fix_slugs">Rename <?= count($sgStale) ?> address<?= count($sgStale) === 1 ? '' : 'es' ?></button>
+        <span class="mute" style="margin-left:10px;font-size:.88rem">Changes public URLs. The old ones
+          redirect, so nothing breaks — but it is worth a dry run first.</span>
+      </form>
+    <?php endif; ?>
+  </div>
+
   <?php // Which Toutify sites each listing's website is on.
         //
         // NOT what the storefront cards read any more: those ask Toutify

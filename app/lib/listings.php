@@ -267,6 +267,171 @@ function business_path(array $b): string
     return "/$cc/{$b['city_slug']}/{$b['slug']}";
 }
 
+// ---------------------------------------------------------------------------
+// Old storefront addresses.
+//
+// Renaming a listing moves its URL, and every link, bookmark, sitemap entry
+// and search result pointing at the old one stops working. A directory's
+// whole job is being findable, so a rename records where the page used to
+// live and the storefront 301s from there — which is also how a search
+// engine is told to move what the old address had earned, rather than
+// holding two pages and trusting neither.
+// ---------------------------------------------------------------------------
+
+/**
+ * Is the history table there?
+ *
+ * Memoised, because the answer is the same for every read in a request —
+ * but $recheck exists because one request CAN change it: the rename tool
+ * creates the table and then immediately writes to it. Without the recheck
+ * the memo still says "no table", every write is skipped, and the renames
+ * go through with no redirects behind them. Which is exactly what happened
+ * the first time this ran.
+ */
+function slug_history_ready(bool $recheck = false): bool
+{
+    static $ok = null;
+    if ($recheck) $ok = null;
+    if ($ok === null) $ok = table_exists('business_slug_history');
+    return $ok;
+}
+
+/**
+ * Make the table if it is missing. Called by the rename tool, not on reads.
+ *
+ * Self-installing because this site is deployed by pulling from GitHub and
+ * pasting SQL into phpMyAdmin by hand: a redirect table that needs a
+ * migration first would mean renaming slugs with the redirects not yet
+ * working, which is the one order these two things must not happen in.
+ */
+function slug_history_install(): bool
+{
+    if (slug_history_ready()) return true;
+    try {
+        q("CREATE TABLE IF NOT EXISTS business_slug_history (
+             id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+             business_id INT UNSIGNED NOT NULL,
+             city_id     INT UNSIGNED NOT NULL,
+             old_slug    VARCHAR(200) NOT NULL,
+             created_at  INT UNSIGNED NOT NULL,
+             PRIMARY KEY (id),
+             UNIQUE KEY uq_slug_hist (city_id, old_slug),
+             KEY idx_slug_hist_biz (business_id)
+           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    } catch (Throwable $e) {
+        error_log('MonsterList: could not create business_slug_history — ' . $e->getMessage());
+        return false;
+    }
+    db_schema_forget();
+    return slug_history_ready(true);
+}
+
+/**
+ * Remember that a listing used to answer on $oldSlug in $cityId.
+ *
+ * The unique key is (city_id, old_slug), so a slug reused later by a
+ * different listing in the same city replaces the older claim rather than
+ * leaving two rows and a coin toss over which one a visitor gets.
+ */
+function slug_history_record(int $businessId, int $cityId, string $oldSlug, string $newSlug = ''): void
+{
+    if ($oldSlug === '' || $oldSlug === $newSlug || !slug_history_ready()) return;
+
+    // The slug being moved ONTO must not also be recorded as one this
+    // listing moved off, or the new address would redirect to itself. This
+    // takes $newSlug as an argument rather than reading the row, because at
+    // this point the row still holds the OLD slug — reading it deleted the
+    // record that had just been written, and every rename went out with no
+    // redirect behind it.
+    if ($newSlug !== '') {
+        q('DELETE FROM business_slug_history WHERE city_id = ? AND old_slug = ?', [$cityId, $newSlug]);
+    }
+
+    q('INSERT INTO business_slug_history (business_id, city_id, old_slug, created_at)
+       VALUES (?,?,?,?)
+       ON DUPLICATE KEY UPDATE business_id = VALUES(business_id), created_at = VALUES(created_at)',
+      [$businessId, $cityId, mb_substr($oldSlug, 0, 200), time()]);
+}
+
+/** Where a retired slug points now, or null. Returns a live listing only. */
+function slug_history_lookup(int $cityId, string $slug): ?array
+{
+    if (!slug_history_ready() || $slug === '') return null;
+    return row(
+        "SELECT b.slug, b.status
+           FROM business_slug_history h
+           JOIN businesses b ON b.id = h.business_id
+          WHERE h.city_id = ? AND h.old_slug = ? AND b.status = 'live' AND b.slug <> h.old_slug",
+        [$cityId, $slug]
+    );
+}
+
+/**
+ * Listings whose address does not match their name.
+ *
+ * The rule is simply the business name in dashes. A slug that already is
+ * that, or is that plus the -2 a collision adds, counts as correct — those
+ * are the same address, and renaming "x-2" to "x-2" or shuffling collision
+ * numbers about would churn URLs for nothing.
+ *
+ * Returns [['id','city_id','name','slug','new_slug'], ...], worst first in
+ * the sense that it only ever contains genuine mismatches.
+ */
+function listings_with_stale_slugs(int $limit = 0): array
+{
+    $out = [];
+    foreach (rows('SELECT id, name, slug, city_id FROM businesses ORDER BY id') as $b) {
+        $base = slugify((string)$b['name']) ?: 'business';
+        $slug = (string)$b['slug'];
+        // Already right, or right with a collision number on the end.
+        if ($slug === $base || preg_match('/^' . preg_quote($base, '/') . '-\d+$/', $slug)) continue;
+
+        // Only now is a query per row worth it: this asks the database what
+        // the name is free to become, and the list above is nearly all rows.
+        $new = unique_business_slug((string)$b['name'], (int)$b['city_id'], (int)$b['id']);
+        if ($new === $slug) continue;
+        $out[] = ['id' => (int)$b['id'], 'city_id' => (int)$b['city_id'],
+                  'name' => (string)$b['name'], 'slug' => $slug, 'new_slug' => $new];
+        if ($limit > 0 && count($out) >= $limit) break;
+    }
+    return $out;
+}
+
+/**
+ * Rename listings so their address is their business name in dashes.
+ *
+ * Every old address is recorded first, so the storefront 301s from it
+ * afterwards. If the history table cannot be made, NOTHING is renamed:
+ * moving pages while the forwarding is broken is strictly worse than
+ * leaving the addresses untidy.
+ */
+function fix_listing_slugs(bool $dry = false, int $limit = 0): array
+{
+    $r = ['found' => 0, 'renamed' => 0, 'changes' => [], 'error' => ''];
+
+    $rowsToFix = listings_with_stale_slugs($limit);
+    $r['found'] = count($rowsToFix);
+    if (!$rowsToFix) return $r;
+
+    if (!$dry && !slug_history_install()) {
+        $r['error'] = 'The redirect table could not be created, so nothing was renamed — '
+                    . 'moving a page with no forwarding address is worse than an untidy one.';
+        return $r;
+    }
+
+    foreach ($rowsToFix as $c) {
+        $r['changes'][] = $c;
+        if ($dry) continue;
+        // History BEFORE the rename: if the update fails, a redirect that
+        // points at an unchanged page is harmless, where a rename with no
+        // redirect is a dead link.
+        slug_history_record($c['id'], $c['city_id'], $c['slug'], $c['new_slug']);
+        q('UPDATE businesses SET slug = ? WHERE id = ?', [$c['new_slug'], $c['id']]);
+        $r['renamed']++;
+    }
+    return $r;
+}
+
 /** Unique slug for a new/renamed business within its city. */
 function unique_business_slug(string $name, int $cityId, int $excludeId = 0): string
 {

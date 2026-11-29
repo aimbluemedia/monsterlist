@@ -74,7 +74,23 @@ function render_city_page(array $country, ?array $region, array $city): void
 function render_storefront(array $country, ?array $region, array $city, string $bizSlug): void
 {
     $b = business_in_city((int)$city['id'], $bizSlug);
-    if (!$b) not_found();
+    if (!$b) {
+        // The listing may have been renamed since this address was linked,
+        // bookmarked or indexed. 301 rather than 404, so a visitor lands on
+        // the page they wanted and a search engine moves what the old
+        // address had earned instead of holding both and trusting neither.
+        $moved = slug_history_lookup((int)$city['id'], $bizSlug);
+        if ($moved) {
+            redirect(business_path([
+                'country_code' => $country['code'],
+                'region_id'    => $region['id']   ?? null,
+                'region_slug'  => $region['slug'] ?? null,
+                'city_slug'    => $city['slug'],
+                'slug'         => $moved['slug'],
+            ]), 301);
+        }
+        not_found();
+    }
 
     // Review submission (logged-in members only)
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review_rating'])) {

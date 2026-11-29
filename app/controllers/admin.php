@@ -599,6 +599,32 @@ if ($sub === 'dashboard') {
     // is no use at all on a host reached through git pull and phpMyAdmin — and
     // a one-off job that can only be run a way the owner cannot reach is a
     // feature that never switches on. Same function either way.
+    // Make every storefront address the business name in dashes, recording
+    // the old address so it 301s afterwards.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST'
+        && in_array(post('action'), ['fix_slugs', 'fix_slugs_dry'], true)) {
+        csrf_check();
+        require_superadmin();
+        $sgDry = post('action') === 'fix_slugs_dry';
+        $sg    = fix_listing_slugs($sgDry);
+
+        if ($sg['error'] !== '') {
+            flash_set('error', $sg['error']);
+        } elseif ($sg['found'] === 0) {
+            flash_set('success', 'Nothing to do — every address already matches its business name.');
+        } else {
+            // Show the actual renames, not just a count: this changes public
+            // URLs, and a number alone is not something anybody can check.
+            $sgShow = array_slice($sg['changes'], 0, 12);
+            $sgList = implode('; ', array_map(fn($c) => $c['slug'] . ' → ' . $c['new_slug'], $sgShow));
+            if (count($sg['changes']) > count($sgShow)) $sgList .= '; … and ' . (count($sg['changes']) - count($sgShow)) . ' more';
+            flash_set('success', ($sgDry ? 'Would rename ' . $sg['found'] : 'Renamed ' . $sg['renamed'])
+                . ' listing' . (($sgDry ? $sg['found'] : $sg['renamed']) === 1 ? '' : 's')
+                . ($sgDry ? '' : ' (old addresses now redirect)') . ': ' . $sgList);
+        }
+        redirect('/superadmin/diagnostics');
+    }
+
     // The by-address refresh: public endpoint, every listing with a website,
     // no credentials. This is the one that makes the MonsterScore bonus true
     // across the directory, so it gets its own button and its own message.
