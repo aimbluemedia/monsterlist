@@ -2067,3 +2067,52 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
 .sf-sw.on{background:var(--green)}
 .sf-sw.on::after{transform:translateX(17px)}
 @media(prefers-reduced-motion:reduce){.sf-sw,.sf-sw::after{transition:none}}
+
+/* ---------------------------------------------------------------------------
+   Member area chrome — the Toutify welcome banner and the sidebar.
+   The banner is the first child of .dash and spans both columns, so it sits
+   in a full-width row above the sidebar and the content.
+--------------------------------------------------------------------------- */
+.dash > .mb-hero{grid-column:1/-1}
+.mb-hero{display:flex;flex-wrap:wrap;gap:22px;justify-content:space-between;align-items:flex-start;
+  padding:26px 30px;border-radius:18px;color:#fff;
+  background:linear-gradient(115deg,#13316b 0%,#1b4fa8 48%,#2277e0 100%)}
+.mb-hero-main{min-width:0;flex:1 1 380px}
+.mb-eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 6px;
+  font-size:.72rem;font-weight:800;letter-spacing:1.3px;color:#bcd7ff}
+.mb-eyebrow span{width:9px;height:9px;border-radius:50%;background:#34d399;flex:none}
+.mb-hero h1{margin:0 0 6px;font-size:clamp(1.7rem,3.4vw,2.5rem);font-weight:800;letter-spacing:-.5px;color:#fff}
+.mb-hero-sub{margin:0;color:#cfe1ff;font-size:.98rem}
+.mb-hero-sub strong{color:#fff}
+.mb-pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.mb-pill{display:flex;align-items:baseline;gap:7px;padding:8px 15px;border-radius:999px;
+  background:rgba(255,255,255,.13);font-size:.86rem}
+.mb-pill i{font-style:normal;color:#b9d4ff}
+.mb-pill b{font-weight:700;color:#fff}
+.mb-hero-side{display:flex;flex-direction:column;gap:10px;flex:0 0 auto}
+.mb-btn{display:block;padding:12px 22px;border-radius:11px;font-weight:700;font-size:.93rem;
+  text-align:center;white-space:nowrap;transition:transform .12s,background .15s}
+.mb-btn:hover{transform:translateY(-1px)}
+.mb-btn-solid{background:#fff;color:#14366f}
+.mb-btn-solid:hover{background:#eef3ff}
+.mb-btn-ghost{border:1.5px solid rgba(255,255,255,.45);color:#fff}
+.mb-btn-ghost:hover{background:rgba(255,255,255,.12)}
+@media(max-width:700px){
+  .mb-hero{padding:22px 20px}
+  .mb-hero-side{flex-direction:row;flex-wrap:wrap;width:100%}
+  .mb-btn{flex:1 1 150px}
+}
+
+/* sidebar */
+.mb-side{min-width:0}
+.mb-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:20px;
+  padding:13px 16px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;
+  box-shadow:0 6px 18px rgba(37,99,235,.28);transition:transform .12s,box-shadow .15s}
+.mb-cta:hover{transform:translateY(-1px);box-shadow:0 9px 24px rgba(37,99,235,.34)}
+.mb-cta span{font-size:1.2rem;line-height:1}
+.mb-sec{margin:18px 0 6px;padding:0 12px;font-size:.68rem;font-weight:800;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--faint)}
+.mb-sec:first-child{margin-top:0}
+.side-nav a{display:flex;align-items:center;gap:11px}
+.side-nav a svg{width:18px;height:18px;flex:none;opacity:.75}
+.side-nav a.active svg{opacity:1}

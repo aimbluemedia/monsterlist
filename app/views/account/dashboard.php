@@ -1,17 +1,10 @@
 <div class="wrap dash">
   <?php require __DIR__ . '/_nav.php'; ?>
   <div>
-    <h1>Hi, <?= e($u['name']) ?></h1>
-    <p class="mute">You're on the <strong><?= e($plan['label']) ?></strong> plan
-      (<?= count($listings) ?> listing<?= count($listings) === 1 ? '' : 's' ?><?= plan_listing_limit($plan) ? ' of ' . plan_listing_limit($plan) : '' ?>).
-      <?php // Straight to the upgrade page for the listing they own, when they
-            // own one — a member with a business already has the thing the
-            // upgrade applies to, and the price list would only ask them again. ?>
-      <?php if ($u['plan'] !== 'featured'): ?>
-        <a href="<?= $listings ? '/members/listings/upgrade?id=' . (int)$listings[0]['id'] : '/pricing' ?>"
-           style="color:var(--accent);font-weight:700">Upgrade →</a>
-      <?php endif; ?>
-    </p>
+    <?php // No second greeting here. The banner above already says who is
+          // logged in, which plan they are on and what their listing is
+          // doing, and repeating all three in the first two lines of the
+          // page made the screen open by telling you the same thing twice. ?>
     <div class="stat-row">
       <div class="card stat"><div class="n"><?= count($listings) ?></div><div class="l">Listings</div></div>
       <div class="card stat"><div class="n"><?= count(array_filter($listings, fn($l) => $l['status'] === 'live')) ?></div><div class="l">Live</div></div>

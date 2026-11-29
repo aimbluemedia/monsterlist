@@ -4,7 +4,11 @@ $wzSteps = wizard_steps();
 $wzAt    = array_search($step, array_column($wzSteps, 0), true);
 ?>
 <div class="wrap dash">
-  <?php require __DIR__ . '/_nav.php'; ?>
+  <?php // No welcome banner on the wizard: this is a step-by-step flow with
+        // its own progress strip, and opening it with "Welcome back" would
+        // put two different senses of "where am I" on one screen.
+        $navBanner = false;
+        require __DIR__ . '/_nav.php'; ?>
   <div>
     <p class="wz-crumb"><a href="/members/listings">← My listings</a> · <?= e($biz['name']) ?></p>
 
