@@ -147,9 +147,26 @@ function toutify_apply_website(array $user, array $w): void
     }
 
     $url   = trim((string)($w['url'] ?? ''));
-    $name  = trim((string)($w['business_name'] ?? ''));
     $phone = trim((string)($w['phone_number'] ?? ''));
     $tier  = trim((string)($w['tier'] ?? ''));
+
+    // ---- the listing's name, which must never be a person's -------------
+    //
+    // Toutify holds two names against a member: Business name ("Top Hat
+    // Chauffeurs") and Contact name ("Darko B"). A storefront headed with
+    // the contact name reads as a listing for a man rather than a firm,
+    // which is what was happening.
+    //
+    // $fromSite is what this website says it is called, and is normally
+    // right — except when it IS the contact name, which happens when a name
+    // was copied from the member record somewhere upstream. That case is
+    // treated as "no name given" rather than trusted.
+    $contact  = trim((string)($user['name'] ?? ''));
+    $ownerBiz = trim((string)($user['business_name'] ?? ''));
+    $fromSite = trim((string)($w['business_name'] ?? ''));
+    $isPerson = fn(string $s): bool => $contact !== '' && strcasecmp($s, $contact) === 0;
+
+    $name = ($fromSite !== '' && !$isPerson($fromSite)) ? $fromSite : '';
 
     // The Toutify sites this website is on. Null means the payload said
     // nothing — website.removed and website.deleted never carry it — and must
@@ -167,7 +184,9 @@ function toutify_apply_website(array $user, array $w): void
             error_log('MonsterList: Toutify website ' . $wid . ' has no usable city, listing not created');
             return;
         }
-        $title = $name !== '' ? $name : (display_host($url) ?: 'New listing');
+        // The website's own name, then the member's business name, then the
+        // domain. The contact name is nowhere in that list on purpose.
+        $title = $name !== '' ? $name : ($ownerBiz !== '' ? $ownerBiz : (display_host($url) ?: 'New listing'));
         $slug  = unique_business_slug($title, $cityId);
         q('INSERT INTO businesses (owner_id, name, slug, city_id, status, website, phone, address, postcode,
                                    toutify_website_id, toutify_tier, toutify_updated_at)
@@ -198,7 +217,25 @@ function toutify_apply_website(array $user, array $w): void
         if ($when > 0 && $seen > 0 && $when < $seen) continue;
         $sets = ['toutify_website_id = ?', 'toutify_removed = 0'];
         $args = [$wid];
-        foreach ([['url', 'website', 255], ['business_name', 'name', 180], ['phone_number', 'phone', 40],
+
+        // The name is handled apart from the plain field copies because it
+        // has a rule the others do not.
+        $current = trim((string)$b['name']);
+        $useName = $name;
+        if ($useName === '' && $ownerBiz !== '' && $isPerson($current)) {
+            // REPAIR, not overwrite. A listing already wearing the member's
+            // contact name is wrong however it got that way, and the
+            // member's business name is what it should have said. A name
+            // that is neither is left alone — the member may have chosen it
+            // here deliberately, and Toutify has not offered a better one.
+            $useName = $ownerBiz;
+        }
+        if ($useName !== '' && $useName !== $current) {
+            $sets[] = 'name = ?';
+            $args[] = mb_substr($useName, 0, 180);
+        }
+
+        foreach ([['url', 'website', 255], ['phone_number', 'phone', 40],
                   ['street', 'address', 255], ['zip', 'postcode', 20]] as [$claim, $col, $len]) {
             if (!array_key_exists($claim, $w)) continue;
             $v = trim((string)$w[$claim]);
