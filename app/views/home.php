@@ -159,7 +159,12 @@
     </div>
     <div class="mc-grid">
       <?php foreach ($spotlight['listings'] as $b): ?>
-        <?php $mcBadge = ($b['tier'] ?? '') === 'featured' ? 'Featured' : null;
+        <?php // No description on these. Twelve truncated blurbs read as a
+              // wall of grey rather than a list of businesses, and the name,
+              // category, city and score are what anybody scans for. Set per
+              // card because the card consumes the flag.
+              $mcBadge  = ($b['tier'] ?? '') === 'featured' ? 'Featured' : null;
+              $mcNoDesc = true;
               require __DIR__ . '/_member-card.php'; ?>
       <?php endforeach; ?>
     </div>

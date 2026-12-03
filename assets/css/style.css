@@ -2154,3 +2154,8 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
 .ds-chip-done{background:var(--green-soft);color:#07815a}
 .ds-chip-off{background:var(--bg);color:var(--mute);font-weight:600}
 .ds-note{margin-top:9px;font-size:.78rem;color:var(--faint)}
+
+/* A member card with no description. The gap and padding are set for a
+   paragraph that is not there, so without one the card is mostly air. */
+.mc-slim{gap:12px;padding:18px 20px}
+.mc-slim .mc-foot{padding-top:12px}
