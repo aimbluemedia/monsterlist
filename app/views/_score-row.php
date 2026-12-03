@@ -39,9 +39,15 @@ if (!empty($b['city_name'])) $srWhat .= ' · ' . $b['city_name'];
     <?php if (!empty($b['verified'])): ?><em class="sr-flag sr-flag-ver">Verified</em><?php endif; ?>
   </span>
 
-  <?php // The bar is the point: it is the score, not a decoration beside it. ?>
+  <?php // The bar is the point: it is the score, not a decoration beside it.
+        // The number beside it wears the same yellow bubble the cards use, so
+        // a MonsterScore looks like a MonsterScore wherever it is shown, and
+        // says what it is rather than being a bare figure at the end of a row. ?>
   <span class="sr-meter" title="MonsterScore <?= $srScore ?> out of 100">
     <span class="sr-bar"><i style="width:<?= (int)$srScore ?>%"></i></span>
-    <b><?= $srScore ?></b>
+    <span class="sr-score">
+      <b><?= $srScore ?></b>
+      <small>MonsterScore</small>
+    </span>
   </span>
 </a>
