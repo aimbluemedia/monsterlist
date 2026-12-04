@@ -94,22 +94,38 @@ $navIcon = function (string $n): string {
 <?php endif; ?>
 
 <div class="mb-side">
-  <?php // The one thing a member is most likely to have come to do. It changes
-        // with what they have: no listing means create one, a listing that is
-        // not live yet means finish it. ?>
+  <?php // The one thing a member is most likely to have come to do. Once
+        // there is a live storefront, that is going and looking at it —
+        // which is also the only state in which a storefront exists to go
+        // to, so the two earlier states still have to make one first.
+        //
+        // The city columns come along because business_path() is built from
+        // them, and the website because the tool links ask Toutify about it. ?>
   <?php if ($navU): ?>
     <?php
-      // website comes along for the tool links below, which ask Toutify
-      // about this member's own address.
-      $navBiz1 = row("SELECT id, status, website FROM businesses WHERE owner_id = ? ORDER BY id LIMIT 1",
-                     [(int)$navU['id']]);
-      [$navCtaTxt, $navCtaUrl] = !$navBiz1
-          ? ['Add my business', '/members/listings/new']
-          : (($navBiz1['status'] ?? '') !== 'live'
-              ? ['Finish my listing', '/members/listings/edit?id=' . (int)$navBiz1['id']]
-              : ['Promote my listing', '/members/promotions']);
+      $navBiz1 = row(
+          "SELECT b.id, b.status, b.website, b.slug,
+                  ci.slug AS city_slug, ci.country_code, ci.region_id, r.slug AS region_slug
+             FROM businesses b
+             LEFT JOIN cities ci ON ci.id = b.city_id
+             LEFT JOIN regions r ON r.id = ci.region_id
+            WHERE b.owner_id = ? ORDER BY b.id LIMIT 1", [(int)$navU['id']]);
+
+      // A live listing still needs a city before it has a public address at
+      // all — business_path() is built from one — so that is checked too
+      // rather than assumed from the status.
+      $navLive = $navBiz1 && ($navBiz1['status'] ?? '') === 'live' && !empty($navBiz1['city_slug']);
+
+      // The mark changes with the action: a plus makes something, an arrow
+          // goes somewhere. A plus on "View my storefront" would promise the
+          // wrong thing.
+      [$navCtaTxt, $navCtaUrl, $navCtaIco] = !$navBiz1
+          ? ['Add my business',   '/members/listings/new', '+']
+          : ($navLive
+              ? ['View my storefront', business_path($navBiz1), '&rarr;']
+              : ['Finish my listing',  '/members/listings/edit?id=' . (int)$navBiz1['id'], '&rarr;']);
     ?>
-    <a class="mb-cta" href="<?= e($navCtaUrl) ?>"><span aria-hidden="true">+</span> <?= e($navCtaTxt) ?></a>
+    <a class="mb-cta" href="<?= e($navCtaUrl) ?>"><span aria-hidden="true"><?= $navCtaIco ?></span> <?= e($navCtaTxt) ?></a>
   <?php endif; ?>
 
   <nav class="side-nav">
