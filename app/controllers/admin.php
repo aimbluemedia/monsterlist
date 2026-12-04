@@ -933,12 +933,51 @@ if ($sub === 'dashboard') {
            LEFT JOIN categories c ON c.id = b.category_id
           WHERE b.owner_id = ? ORDER BY b.created_at DESC', [(int)$m['id']]);
 
+    // Domains. The member's own, from wherever they came, with what Toutify
+    // says about each. Adding one is how staff give an account an address
+    // before it has a listing — which is also the only way the tool states
+    // below can be looked up for such a member.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array(post('action'), ['add_domain', 'drop_domain'], true)) {
+        csrf_check();
+        require_superadmin();
+        if (post('action') === 'add_domain') {
+            [$newId, $why] = intake_add_domain((int)$m['id'], (string)post('domain'), (int)$u['id']);
+            flash_set($newId ? 'success' : 'error',
+                      $newId ? 'Added ' . normalize_domain((string)post('domain')) . '.' : $why);
+        } else {
+            // Called once. Calling it again to pick the message would be
+            // asking a question whose answer the first call already changed.
+            $gone = intake_remove_domain((int)post('domain_id'));
+            flash_set($gone ? 'success' : 'error',
+                      $gone ? 'Removed.' : 'That one could not be removed — it already has a listing.');
+        }
+        redirect('/superadmin/members/edit?id=' . (int)$m['id']);
+    }
+
+    $mDomains = member_domains($m);
+    // One live lookup per domain, each cached five minutes. A member has one
+    // or two, so this is one or two calls, not a page full of them.
+    foreach ($mDomains as $i => $d) {
+        $mDomains[$i]['cards'] = toutify_site_cards_for($d['url']);
+    }
+    // Which intake rows can be removed again: staff added them and nothing
+    // has been built from them yet. intake_member_domains() returns a LIST
+    // (it array_values() its own map on the way out), so it is keyed by host
+    // here rather than indexed into — which silently found nothing.
+    $mQueued = [];
+    if (function_exists('intake_member_domains')) {
+        foreach (intake_member_domains((int)$m['id']) as $mq) {
+            $mQueued[mb_strtolower((string)$mq['domain'])] = $mq;
+        }
+    }
+
     $mPlan   = plan_for($m);
     $history = cycles_ready()
         ? rows('SELECT * FROM member_tasks WHERE user_id = ? ORDER BY month DESC LIMIT 12', [(int)$m['id']])
         : [];
     $meta['title'] = $m['email'] . " — $site";
-    view_raw('admin/member-edit', compact('meta', 'u', 'm', 'listings', 'mPlan', 'history'));
+    view_raw('admin/member-edit',
+        compact('meta', 'u', 'm', 'listings', 'mPlan', 'history', 'mDomains', 'mQueued'));
 
 } elseif ($sub === 'member-tool') {
     // Flip one Toutify tool flag for one member. Its own tiny branch rather

@@ -2267,3 +2267,39 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
 
 /* the blocks those snippets become, on the storefront */
 .sf-embed-frame{display:block;width:100%;min-height:420px;border:0;border-radius:10px}
+
+/* admin: a member's websites and what Toutify says about each */
+.md-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:14px}
+.md-head h3{margin:0}
+.md-head .mute{font-size:.86rem}
+.md-empty{margin:0 0 14px}
+.md-dom{padding:14px;margin-bottom:10px;border:1px solid var(--border);border-radius:12px;background:#fbfcfe}
+.md-dom-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.md-host{font-weight:800;color:var(--accent)}
+.md-from{padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--border);
+  font-size:.7rem;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--faint)}
+.md-drop{margin:0 0 0 auto}
+.md-none{margin:0;font-size:.88rem}
+.md-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+/* Name over status rather than beside it. Five of these share a row, and
+   side by side the two fought for the same inches — "ACTIVE" was arriving
+   as "ACTI". Stacked, neither can crowd the other out. */
+.md-tool{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:10px;
+  border:1px solid var(--border);background:#fff;min-width:0}
+.md-tool.on{border-color:#bfe8d9;background:var(--green-soft)}
+.md-tool-ico{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;
+  background:var(--bg);color:var(--mute)}
+.md-tool.on .md-tool-ico{background:var(--green);color:#fff}
+.md-tool-ico svg{width:15px;height:15px}
+.md-tool-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.md-tool b{font-size:.82rem;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.md-tool i{font-style:normal;font-size:.64rem;font-weight:800;letter-spacing:.4px;
+  text-transform:uppercase;color:var(--faint);white-space:nowrap}
+.md-tool.on i{color:#07815a}
+.md-add{margin-top:16px;padding-top:16px;border-top:1px solid var(--border2)}
+.md-add-row{display:flex;flex-wrap:wrap;gap:8px}
+.md-add-row input{flex:1 1 220px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
+  font:inherit;color:var(--ink);background:#fff}
+.md-add-row input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.md-add-note{margin:8px 0 0;font-size:.8rem;max-width:70ch}

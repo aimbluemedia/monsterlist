@@ -22,31 +22,85 @@
   <?php endif; ?>
 </div>
 
-<?php // Toutify tool flags. Staff set these by hand because Toutify does
-      // not report them: no claim in its discovery document and no webhook
-      // event carries which products a member has active. The readers are
-      // already wired in app/lib/toutify.php, so these buttons become
-      // redundant the day that changes rather than needing to be undone. ?>
-<?php if (toutify_tools_ready()): ?>
+<?php // ---------------------------------------------------------------
+      // Domains, and what Toutify says about each.
+      //
+      // These used to be four buttons staff clicked by hand, captioned
+      // "Toutify does not report these yet". It does now: the same live
+      // lookup the storefront and the member area use, keyed on a web
+      // address. Which is why the addresses are on this page at all — a
+      // member with no listing has none, and without one there is nothing
+      // to look up and every tool reads off for no reason.
+      $mdBy = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
+?>
 <div class="card card-pad ed-card">
-  <h3>Toutify tools <span class="mute" style="font-weight:400">(set by hand &mdash; Toutify does not report these yet)</span></h3>
-  <div class="mt-row">
-    <?php $mtFlags = toutify_tools_for($m); $mtAll = []; ?>
-    <?php foreach (toutify_products() as $mtP) $mtAll[$mtP['key']] = $mtP; ?>
-    <?php foreach (toutify_tool_keys() as $mtK): $mtOn = !empty($mtFlags[$mtK]); ?>
-      <form method="post" action="/superadmin/member-tool"><?= csrf_field() ?>
-        <input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
-        <input type="hidden" name="tool" value="<?= e($mtK) ?>">
-        <button class="btn btn-sm <?= $mtOn ? 'mt-on' : 'mt-off' ?>"
-                title="<?= $mtOn ? 'Active — click to switch off' : 'Not active — click to switch on' ?>">
-          <?= e($mtAll[$mtK]['name'] ?? $mtK) ?>: <?= $mtOn ? 'on' : 'off' ?>
-        </button>
-      </form>
-    <?php endforeach; ?>
+  <div class="md-head">
+    <h3>Websites &amp; <?= e($mdBy) ?> tools</h3>
+    <span class="mute">Live from <?= e($mdBy) ?>, by web address. Not set here.</span>
   </div>
-</div>
-<?php endif; ?>
 
+  <?php if (!$mDomains): ?>
+    <p class="mute md-empty">No web address on this account yet, so there is nothing to ask
+      <?= e($mdBy) ?> about. Add one below and the tools fill themselves in.</p>
+  <?php endif; ?>
+
+  <?php foreach ($mDomains as $md): ?>
+    <div class="md-dom">
+      <div class="md-dom-head">
+        <a class="md-host" href="https://<?= e($md['host']) ?>" rel="noopener"><?= e($md['host']) ?> &#8599;</a>
+        <span class="md-from"><?= e($md['from']) ?></span>
+        <?php
+          // Dropped only where intake owns the row and nothing was built
+          // from it. A domain that came off a listing is removed by editing
+          // that listing, not from here.
+          $mdQ = $mQueued[mb_strtolower($md['host'])] ?? null;
+        ?>
+        <?php // queue_id, not id — intake_member_domains() renames it,
+              // because it also reports domains that never went through the
+              // queue and those have no intake row to point at. It is 0 for
+              // those, which is also the right answer to "can this be
+              // removed from here": no. ?>
+        <?php if ($mdQ && empty($mdQ['biz_id']) && !empty($mdQ['queue_id'])): ?>
+          <form method="post" class="md-drop"><?= csrf_field() ?>
+            <input type="hidden" name="action" value="drop_domain">
+            <input type="hidden" name="domain_id" value="<?= (int)$mdQ['queue_id'] ?>">
+            <button class="btn btn-sm btn-ghost">Remove</button>
+          </form>
+        <?php endif; ?>
+      </div>
+
+      <?php if (!$md['cards']): ?>
+        <p class="mute md-none"><?= e($mdBy) ?> could not be reached, and nothing was cached
+          for this address.</p>
+      <?php else: ?>
+        <div class="md-tools">
+          <?php foreach ($md['cards'] as $mdC): ?>
+            <span class="md-tool<?= $mdC['active'] ? ' on' : '' ?>">
+              <span class="md-tool-ico"><?= toutify_service_icon($mdC['key']) ?></span>
+              <span class="md-tool-txt">
+                <b><?= e($mdC['name']) ?></b>
+                <i><?= $mdC['active'] ? 'Active' : 'Not active' ?></i>
+              </span>
+            </span>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+  <?php endforeach; ?>
+
+  <?php if (is_superadmin()): ?>
+    <form method="post" class="md-add"><?= csrf_field() ?>
+      <input type="hidden" name="action" value="add_domain">
+      <label class="lbl" for="md-new">Add a website</label>
+      <div class="md-add-row">
+        <input id="md-new" type="text" name="domain" placeholder="acme.com" autocomplete="off" required>
+        <button class="btn btn-primary">Add</button>
+      </div>
+      <p class="faint md-add-note">One account can have several. A domain already listed, queued
+        for somebody else, or registered to another account is refused with the reason.</p>
+    </form>
+  <?php endif; ?>
+</div>
 
 <div class="card card-pad ed-card">
   <h3>Listings <span class="mute" style="font-weight:400">(<?= count($listings) ?>)</span></h3>

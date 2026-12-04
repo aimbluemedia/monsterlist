@@ -106,6 +106,54 @@ function toutify_members_url(): string
     return toutify_issuer() . '/members/';
 }
 
+/**
+ * Every web address this member is associated with, best first.
+ *
+ * Three sources, because a member acquires addresses in three ways and any
+ * one of them on its own leaves somebody with none: the website on a listing
+ * they have published, the domain they gave at sign-up, and the domains
+ * staff queued for them through intake. Deduplicated on the bare host, so
+ * www.x.com and https://x.com/ do not show up as two.
+ *
+ * Returns ['host' => 'x.com', 'url' => the address as stored, 'from' => ...].
+ */
+function member_domains(array $u): array
+{
+    $out = [];
+    $add = function (?string $raw, string $from) use (&$out) {
+        $raw = trim((string)$raw);
+        if ($raw === '') return;
+        $host = strtolower((string)(parse_url(
+            preg_match('#^https?://#i', $raw) ? $raw : 'https://' . $raw, PHP_URL_HOST) ?: ''));
+        $host = preg_replace('/^www\./', '', $host);
+        if ($host === '' || isset($out[$host])) return;
+        $out[$host] = ['host' => $host, 'url' => $raw, 'from' => $from];
+    };
+
+    foreach (rows("SELECT website FROM businesses WHERE owner_id = ? AND website IS NOT NULL
+                    AND TRIM(website) <> '' ORDER BY id", [(int)$u['id']]) as $r) {
+        $add($r['website'], 'listing');
+    }
+    $add($u['website'] ?? null, 'sign-up');
+    if (function_exists('intake_member_domains')) {
+        foreach (intake_member_domains((int)$u['id']) as $d) $add($d['domain'] ?? null, 'added by staff');
+    }
+    return array_values($out);
+}
+
+/**
+ * The live site cards for a MEMBER rather than for one address.
+ *
+ * Uses their first known domain. Without this a member with no listing yet
+ * has no address to ask about, and every tool reads "not active" on a page
+ * whose whole job is saying whether they are.
+ */
+function toutify_site_cards_for_member(array $u): array
+{
+    $d = member_domains($u);
+    return toutify_site_cards_for($d ? $d[0]['url'] : null);
+}
+
 /** How long one website's answer is reused before Toutify is asked again. */
 const TOUTIFY_SITES_TTL = 300;
 

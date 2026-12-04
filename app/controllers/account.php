@@ -365,7 +365,9 @@ if ($sub === 'dashboard') {
 
     // Whether the member has this site switched on at Toutify, from the same
     // live answer the dashboard and the storefront read.
-    $cards  = toutify_site_cards_for($biz['website'] ?? null);
+    // By member: the page is reachable before a listing exists, and the
+    // member's sign-up or intake domain is what Toutify knows them by.
+    $cards  = toutify_site_cards_for_member($u);
     $card   = null;
     foreach ($cards as $c) if ($c['key'] === $slot['service']) { $card = $c; break; }
     $active = $card !== null && $card['active'];

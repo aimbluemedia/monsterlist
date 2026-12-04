@@ -19,7 +19,10 @@
             // storefront and with the steps below. Two different answers to
             // one question on one screen is worse than either answer.
             $dtBiz   = $listings[0] ?? null;
-            $dtCards = toutify_site_cards_for($dtBiz['website'] ?? null);
+            // By member, not by listing: somebody who has not published a
+            // listing yet still has a domain from sign-up or from intake, and
+            // without it every tool here reads off for no reason.
+            $dtCards = toutify_site_cards_for_member($u);
             $dtBy    = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
 
             $dtOn = $dtMeta = [];
