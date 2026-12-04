@@ -89,6 +89,23 @@ function toutify_products(): array
 // live status panel, and they are deliberately left alone here.
 // ---------------------------------------------------------------------------
 
+/**
+ * Toutify's own member area — where a member switches a tool on.
+ *
+ * Every "activate this" link inside MonsterList's member area points here
+ * rather than at the tool's marketing site. A member who already pays for
+ * all of it does not need to be sold ContentVendor; they need the switch,
+ * and the switch is on Toutify.
+ *
+ * The PUBLIC storefront keeps pointing at the products themselves — a
+ * visitor reading about a plumber is not a Toutify member and has no
+ * business being dropped on somebody's account page.
+ */
+function toutify_members_url(): string
+{
+    return toutify_issuer() . '/members/';
+}
+
 /** How long one website's answer is reused before Toutify is asked again. */
 const TOUTIFY_SITES_TTL = 300;
 

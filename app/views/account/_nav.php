@@ -87,7 +87,7 @@ $navIcon = function (string $n): string {
       <?php endif; ?>
       <?php // Back to Toutify, through the issuer, so this follows the same
             // address the rest of the integration uses. ?>
-      <a class="mb-btn mb-btn-ghost" href="<?= e(toutify_issuer() . '/') ?>" rel="noopener">
+      <a class="mb-btn mb-btn-ghost" href="<?= e(toutify_members_url()) ?>" rel="noopener">
         <?= e($navBy) ?> dashboard &#8599;</a>
     </div>
   </section>
@@ -154,7 +154,7 @@ $navIcon = function (string $n): string {
     $navCovers = ['SearchMonster', 'LeadCrazy', 'ContentVendor', 'PromoMonster',
                   'Free State Directories', 'Powerful Niche Directories'];
   ?>
-  <a class="mb-promo" href="<?= e(toutify_issuer() . '/') ?>" rel="noopener">
+  <a class="mb-promo" href="<?= e(toutify_members_url()) ?>" rel="noopener">
     <?php // The emblem and the glow are decoration and say nothing a screen
           // reader needs; everything they imply is in the words below. ?>
     <span class="mb-promo-glow" aria-hidden="true"></span>

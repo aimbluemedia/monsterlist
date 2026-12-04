@@ -14,10 +14,12 @@ $tlBy = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
         <h1><?= e($slot['label']) ?></h1>
         <p class="tl-blurb"><?= e($slot['blurb']) ?></p>
         <div class="tl-actions">
-          <?php if (!empty($card['url'])): ?>
-            <a class="btn btn-primary" href="<?= e($card['url']) ?>" rel="noopener">
-              <?= $active ? 'Open' : 'Get' ?> <?= e($slot['product']) ?> &#8599;</a>
-          <?php endif; ?>
+          <?php // Toutify's member area, not the product's own site: the
+                // member is already paying for it and wants the switch. Not
+                // guarded on the product's address being known, because this
+                // one is built from the issuer and is always there. ?>
+          <a class="btn btn-primary" href="<?= e(toutify_members_url()) ?>" rel="noopener">
+            <?= $active ? 'Open' : 'Get' ?> <?= e($slot['product']) ?> &#8599;</a>
           <span class="tl-state<?= $active ? ' on' : '' ?>">
             <i aria-hidden="true"></i><?= $active ? 'Active on your website' : 'Not active yet' ?>
           </span>
@@ -40,10 +42,8 @@ $tlBy = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
           <li>Copy the embed code it gives you.</li>
           <li>Paste it into the box below. It appears on your storefront straight away.</li>
         </ol>
-        <?php if (!empty($card['url'])): ?>
-          <a class="btn btn-primary" href="<?= e($card['url']) ?>" rel="noopener">
-            Go to <?= e($slot['product']) ?> &#8599;</a>
-        <?php endif; ?>
+        <a class="btn btn-primary" href="<?= e(toutify_members_url()) ?>" rel="noopener">
+          Go to <?= e($slot['product']) ?> &#8599;</a>
       </div>
     <?php endif; ?>
 

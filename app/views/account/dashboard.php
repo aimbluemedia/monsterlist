@@ -74,7 +74,9 @@
               $dsSteps[$dsI]['done'] = $dsC !== null && $dsC['active'];
               $dsSteps[$dsI]['note'] = null;
               $dsSteps[$dsI]['cta']  = 'Switch on ' . ($dsC['name'] ?? $dsS['title']);
-              $dsSteps[$dsI]['url']  = $dsC['url'] ?? '';
+              // The switch lives in Toutify's member area, not on the
+              // product's front page, so that is where the step sends them.
+              $dsSteps[$dsI]['url']  = toutify_members_url();
               $dsSteps[$dsI]['ext']  = true;
             }
 
@@ -136,10 +138,11 @@
               <b><?= e($dtD['name']) ?></b>
               <em><?= e($dtD['summary']) ?></em>
               <span class="dt-state"><i></i><?= $dtIsOn ? 'Active' : 'Not active' ?></span>
-              <?php if (!$dtIsOn && $dtD['url'] !== ''): ?>
-                <a class="dt-go" href="<?= e($dtD['url']) ?>" rel="noopener">Activate &rarr;</a>
-              <?php elseif (!$dtIsOn): ?>
-                <span class="dt-go dt-go-off">Ask us to switch it on</span>
+              <?php // One destination now, so no second branch: the member
+                    // area is always there whether or not the product's own
+                    // address came back in the live list. ?>
+              <?php if (!$dtIsOn): ?>
+                <a class="dt-go" href="<?= e(toutify_members_url()) ?>" rel="noopener">Activate &rarr;</a>
               <?php endif; ?>
             </div>
           <?php endforeach; ?>
