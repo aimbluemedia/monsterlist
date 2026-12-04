@@ -333,6 +333,45 @@ if ($sub === 'dashboard') {
     $meta      = ['title' => "Tokens — $site", 'robots' => 'noindex'];
     view('account/tokens', compact('meta', 'u', 'plan', 'rules', 'history', 'promoMax', 'promoUsed'));
 
+} elseif (embed_slot_for_path($path)) {
+    // Customer Reviews, Lead Form and Content Studio. One page, three
+    // configurations: the same shape of description, Toutify link and
+    // snippet field, differing only in which sister site they are about.
+    $slot = embed_slot_for_path($path);
+
+    // One listing per account, and the snippet goes on a storefront, so the
+    // page is about that listing. Without one there is nothing to put a
+    // review block on, and the page says so instead of showing a dead field.
+    // The city joins come along because the page links to the storefront,
+    // and business_path() is built from them rather than from the id.
+    $biz = row(
+        'SELECT b.*, ci.slug AS city_slug, ci.country_code, ci.region_id, r.slug AS region_slug
+           FROM businesses b
+           LEFT JOIN cities ci ON ci.id = b.city_id
+           LEFT JOIN regions r ON r.id = ci.region_id
+          WHERE b.owner_id = ? ORDER BY b.id LIMIT 1', [(int)$u['id']]);
+
+    $saved = '';
+    $error = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $biz) {
+        csrf_check();
+        [$ok, $msg] = embed_save((int)$biz['id'], $slot['key'], (string)post('snippet'));
+        if ($ok) { flash_set('success', $msg); redirect($slot['path']); }
+        $error = $msg;
+        $saved = (string)post('snippet');
+    }
+
+    // Whether the member has this site switched on at Toutify, from the same
+    // live answer the dashboard and the storefront read.
+    $cards  = toutify_site_cards_for($biz['website'] ?? null);
+    $card   = null;
+    foreach ($cards as $c) if ($c['key'] === $slot['service']) { $card = $c; break; }
+    $active = $card !== null && $card['active'];
+
+    $current = $biz ? (embeds_for($biz)[$slot['key']]['url'] ?? '') : '';
+    $meta    = ['title' => $slot['label'] . " — $site", 'robots' => 'noindex'];
+    view('account/tool', compact('meta', 'u', 'plan', 'slot', 'biz', 'card', 'active', 'current', 'saved', 'error'));
+
 } elseif ($sub === 'article') {
     // The Featured tier's monthly article: the member briefs it, our team
     // writes it, publishes it and posts it out across the network's channels.

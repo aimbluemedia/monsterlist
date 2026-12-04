@@ -176,6 +176,21 @@ $hours    = $enhanced ? hours_parse($b['hours'] ?? null) : [];
         </div>
       <?php endif; ?>
 
+      <?php // What the owner has brought over from the sister tools. The
+            // markup is written by embed_render() from a stored address, not
+            // from anything they pasted — see app/lib/embeds.php for why.
+            // Each block is skipped silently when its slot is empty, so a
+            // storefront never carries an empty heading. ?>
+      <?php foreach (embed_slots() as $sfEk => $sfE): ?>
+        <?php $sfHtml = embed_render($b, $sfEk); ?>
+        <?php if ($sfHtml !== ''): ?>
+          <div class="card card-pad sf-embed" id="sf-<?= e($sfEk) ?>" style="margin-bottom:14px">
+            <h3><?= e($sfE['heading']) ?></h3>
+            <?= $sfHtml ?>
+          </div>
+        <?php endif; ?>
+      <?php endforeach; ?>
+
       <?php // With no reviews there is nothing to show, so the card is left out
             // entirely rather than published as an empty "Reviews (0)". Anyone
             // logged in can still post the first one from a listing that has

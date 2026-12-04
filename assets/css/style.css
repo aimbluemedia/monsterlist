@@ -2096,7 +2096,8 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
 .mb-eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 6px;
   font-size:.72rem;font-weight:800;letter-spacing:1.3px;color:#bcd7ff}
 .mb-eyebrow span{width:9px;height:9px;border-radius:50%;background:#34d399;flex:none}
-.mb-hero h1{margin:0 0 6px;font-size:clamp(1.7rem,3.4vw,2.5rem);font-weight:800;letter-spacing:-.5px;color:#fff}
+.mb-hero .mb-hero-h{margin:0 0 6px;font-size:clamp(1.7rem,3.4vw,2.5rem);font-weight:800;
+  letter-spacing:-.5px;color:#fff;line-height:1.15}
 .mb-hero-sub{margin:0;color:#cfe1ff;font-size:.98rem}
 .mb-hero-sub strong{color:#fff}
 .mb-pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
@@ -2239,3 +2240,30 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
   .mb-promo:hover{transform:none}
   .mb-promo:hover .mb-promo-go i{transform:none}
 }
+
+/* member tool pages (Customer Reviews / Lead Form / Content Studio) */
+.tl-head{display:flex;gap:18px;align-items:flex-start;margin-bottom:14px}
+.tl-ico{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;
+  background:var(--accent);color:#fff}
+.tl-ico svg{width:26px;height:26px}
+.tl-head h1{margin:0 0 6px;font-size:1.65rem;font-weight:800;letter-spacing:-.5px}
+.tl-blurb{margin:0;color:var(--mute);max-width:66ch;line-height:1.6}
+.tl-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:14px}
+.tl-state{display:inline-flex;align-items:center;gap:7px;font-size:.86rem;font-weight:700;color:var(--mute)}
+.tl-state i{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.tl-state.on{color:#07815a}
+.tl-state.on i{background:var(--green)}
+.tl-join{margin-bottom:14px;background:var(--accent-soft);border:1px solid #d6e4ff}
+.tl-join h2{margin:0 0 6px;font-size:1.15rem}
+.tl-join p{margin:0 0 12px;color:var(--mute)}
+.tl-steps{margin:0 0 16px;padding-left:20px;color:var(--mute);line-height:1.7}
+.tl-steps b{color:var(--ink)}
+.tl-code{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.84rem;
+  line-height:1.5;padding:12px;border:1px solid var(--border);border-radius:10px;background:#fbfcfe;
+  color:var(--ink);resize:vertical}
+.tl-code:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.tl-note{margin:9px 0 0;font-size:.8rem;line-height:1.55;max-width:70ch}
+.tl-save{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+/* the blocks those snippets become, on the storefront */
+.sf-embed-frame{display:block;width:100%;min-height:420px;border:0;border-radius:10px}

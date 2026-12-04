@@ -95,6 +95,9 @@ function toutify_migrate(): array
         // The Toutify sites this listing's website is on, as a JSON array of
         // service keys: ["searchmonster","monsterlist"].
         ['businesses', 'toutify_sites',      'TEXT NULL'],
+        // Sister-site snippets a member pastes in, shown on their
+        // storefront. JSON: {"reviews":{"type":..,"url":..}, ...}
+        ['businesses', 'toutify_embeds',     'TEXT NULL'],
     ];
     foreach ($cols as [$t, $c, $type]) {
         if (column_exists($t, $c)) continue;
