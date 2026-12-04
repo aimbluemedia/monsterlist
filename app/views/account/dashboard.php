@@ -140,7 +140,10 @@
         <div class="dt-head">
           <h3>Your <?= e($dtBy) ?> tools</h3>
           <?php if ($dtKnown): ?>
-            <span>One account covers all of them. Switching one on happens on <?= e($dtBy) ?>.</span>
+            <?php // Named, because a member with two addresses can have
+                  // different tools on each and these are one address's. ?>
+            <span>For <b><?= e(toutify_member_domain($u)) ?></b>. One account covers all of
+              them; switching one on happens on <?= e($dtBy) ?>.</span>
           <?php else: ?>
             <span>Add your website and these fill themselves in &mdash; we ask
               <?= e($dtBy) ?> about your address, and there is not one on this account yet.</span>

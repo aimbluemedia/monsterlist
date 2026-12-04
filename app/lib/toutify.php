@@ -154,6 +154,23 @@ function toutify_site_cards_for_member(array $u): array
     return toutify_site_cards_for($d ? $d[0]['url'] : null);
 }
 
+/**
+ * Which address toutify_site_cards_for_member() answered about, or ''.
+ *
+ * It answers about ONE — the first, which member_domains() orders so that a
+ * published listing's website comes before a sign-up or staff-added one, so
+ * the member area and that listing's storefront agree.
+ *
+ * A member with two addresses can have genuinely different tools on each,
+ * so saying which one is being reported is the difference between a status
+ * and a guess. The admin page shows every address; this names the one.
+ */
+function toutify_member_domain(array $u): string
+{
+    $d = member_domains($u);
+    return $d ? $d[0]['host'] : '';
+}
+
 /** How long one website's answer is reused before Toutify is asked again. */
 const TOUTIFY_SITES_TTL = 300;
 

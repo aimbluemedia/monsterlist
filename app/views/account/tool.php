@@ -27,8 +27,9 @@ $tlKnown = (bool)member_domains($u);
                 // yet" would be asserting a fact that has not been checked. ?>
           <span class="tl-state<?= $active ? ' on' : ($tlKnown ? '' : ' tl-unknown') ?>">
             <i aria-hidden="true"></i><?php
-              echo $active ? 'Active on your website'
-                 : ($tlKnown ? 'Not active yet' : 'No website on your account yet'); ?>
+              $tlDom = toutify_member_domain($u);
+              echo $active ? 'Active on ' . e($tlDom)
+                 : ($tlKnown ? 'Not active on ' . e($tlDom) : 'No website on your account yet'); ?>
           </span>
         </div>
       </div>
