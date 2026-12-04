@@ -23,6 +23,11 @@
             // listing yet still has a domain from sign-up or from intake, and
             // without it every tool here reads off for no reason.
             $dtCards = toutify_site_cards_for_member($u);
+            // Whether we are in a position to know. With no web address on
+            // the account there is nothing to ask Toutify about, and five
+            // cards reading "Not active" state as fact something nobody has
+            // checked — the member's own tools may well be on.
+            $dtKnown = (bool)member_domains($u);
             $dtBy    = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
 
             $dtOn = $dtMeta = [];
@@ -75,6 +80,9 @@
               if (empty($dsS['key'])) continue;
               $dsC = $dtMeta[$dsS['key']] ?? null;
               $dsSteps[$dsI]['done'] = $dsC !== null && $dsC['active'];
+              // Not done and not known are different, and only the first is
+              // the member's to act on.
+              if (!$dtKnown) $dsSteps[$dsI]['unknown'] = true;
               $dsSteps[$dsI]['note'] = null;
               $dsSteps[$dsI]['cta']  = 'Switch on ' . ($dsC['name'] ?? $dsS['title']);
               // The switch lives in Toutify's member area, not on the
@@ -131,7 +139,12 @@
       <div class="card card-pad dt-card">
         <div class="dt-head">
           <h3>Your <?= e($dtBy) ?> tools</h3>
-          <span>One account covers all of them. Switching one on happens on <?= e($dtBy) ?>.</span>
+          <?php if ($dtKnown): ?>
+            <span>One account covers all of them. Switching one on happens on <?= e($dtBy) ?>.</span>
+          <?php else: ?>
+            <span>Add your website and these fill themselves in &mdash; we ask
+              <?= e($dtBy) ?> about your address, and there is not one on this account yet.</span>
+          <?php endif; ?>
         </div>
         <div class="dt-grid">
           <?php foreach ($dtTools as $dtD): ?>
@@ -140,7 +153,8 @@
               <span class="dt-ico"><?= toutify_service_icon($dtD['key']) ?></span>
               <b><?= e($dtD['name']) ?></b>
               <em><?= e($dtD['summary']) ?></em>
-              <span class="dt-state"><i></i><?= $dtIsOn ? 'Active' : 'Not active' ?></span>
+              <span class="dt-state<?= $dtKnown ? '' : ' dt-unknown' ?>"><i></i><?php
+                echo $dtIsOn ? 'Active' : ($dtKnown ? 'Not active' : 'Not checked'); ?></span>
               <?php // One destination now, so no second branch: the member
                     // area is always there whether or not the product's own
                     // address came back in the live list. ?>

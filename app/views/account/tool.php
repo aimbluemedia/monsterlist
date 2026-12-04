@@ -2,7 +2,9 @@
 // One of the three sister-tool pages: Customer Reviews, Lead Form, Content
 // Studio. Everything that differs between them is in $slot, from
 // embed_slots() — so the three are one page and cannot drift apart.
-$tlBy = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
+$tlBy    = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
+// Is there an address to ask Toutify about at all?
+$tlKnown = (bool)member_domains($u);
 ?>
 <div class="wrap dash">
   <?php require __DIR__ . '/_nav.php'; ?>
@@ -20,8 +22,13 @@ $tlBy = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
                 // one is built from the issuer and is always there. ?>
           <a class="btn btn-primary" href="<?= e(toutify_members_url()) ?>" rel="noopener">
             <?= $active ? 'Open' : 'Get' ?> <?= e($slot['product']) ?> &#8599;</a>
-          <span class="tl-state<?= $active ? ' on' : '' ?>">
-            <i aria-hidden="true"></i><?= $active ? 'Active on your website' : 'Not active yet' ?>
+          <?php // Three states, not two. Without a web address on the
+                // account nobody has asked Toutify anything, and "Not active
+                // yet" would be asserting a fact that has not been checked. ?>
+          <span class="tl-state<?= $active ? ' on' : ($tlKnown ? '' : ' tl-unknown') ?>">
+            <i aria-hidden="true"></i><?php
+              echo $active ? 'Active on your website'
+                 : ($tlKnown ? 'Not active yet' : 'No website on your account yet'); ?>
           </span>
         </div>
       </div>

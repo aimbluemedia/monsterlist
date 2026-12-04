@@ -2303,3 +2303,7 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
   font:inherit;color:var(--ink);background:#fff}
 .md-add-row input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .md-add-note{margin:8px 0 0;font-size:.8rem;max-width:70ch}
+
+/* "we have not checked" is not the same as "off" — amber, not grey */
+.dt-state.dt-unknown,.tl-state.tl-unknown{color:var(--gold)}
+.dt-state.dt-unknown i,.tl-state.tl-unknown i{background:var(--gold)}

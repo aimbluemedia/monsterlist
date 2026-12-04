@@ -48,20 +48,31 @@ function toutify_apply_member(array $user, array $c, bool $force = false): void
 
     $sets = [];
     $args = [];
+    // claim => [column, the column's own width]. The widths were one
+    // ternary — 40 for phone, 180 for everything else — which is wrong at
+    // both ends: users.name is VARCHAR(140), so a long name was being
+    // offered 180 characters and would fail outright on a strict server,
+    // and users.website is VARCHAR(255), so long addresses were being cut
+    // to 180 for no reason.
     $map  = [
-        'name'          => 'name',
-        'email'         => 'email',
-        'business_name' => 'business_name',
-        'phone_number'  => 'phone',
+        'name'          => ['name',          140],
+        'email'         => ['email',         190],
+        'business_name' => ['business_name', 180],
+        'phone_number'  => ['phone',          40],
+        // Toutify publishes `website` and has all along — it is in
+        // claims_supported — and this map was quietly dropping it. That is
+        // why accounts arrived here with no address, and with no address
+        // there is nothing to ask Toutify about, so every tool read off.
+        'website'       => ['website',       255],
     ];
-    foreach ($map as $claim => $col) {
+    foreach ($map as $claim => [$col, $len]) {
         if (!array_key_exists($claim, $c)) continue;        // omitted means "unchanged"
         if (!column_exists('users', $col)) continue;
         $v = trim((string)$c[$claim]);
         if ($col === 'email' && $v === '') continue;         // never blank the login
         if ($col === 'name'  && $v === '') continue;
         $sets[] = "$col = ?";
-        $args[] = $v !== '' ? mb_substr($v, 0, $col === 'phone' ? 40 : 180) : null;
+        $args[] = $v !== '' ? mb_substr($v, 0, $len) : null;
     }
     if (isset($c['account_status'])) {
         $sets[] = 'toutify_status = ?';
