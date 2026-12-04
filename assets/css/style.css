@@ -2174,3 +2174,9 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
    paragraph that is not there, so without one the card is mostly air. */
 .mc-slim{gap:12px;padding:18px 20px}
 .mc-slim .mc-foot{padding-top:12px}
+
+/* Sidebar rows that leave the site. The arrow sits at the end of the row so
+   it is read as part of the link, not as a second control beside it. */
+.side-nav a.mb-out{justify-content:flex-start}
+.mb-out-mark{margin-left:auto;font-size:.8rem;opacity:.55}
+.side-nav a.mb-out:hover .mb-out-mark{opacity:1}

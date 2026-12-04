@@ -94,7 +94,10 @@ $navIcon = function (string $n): string {
         // not live yet means finish it. ?>
   <?php if ($navU): ?>
     <?php
-      $navBiz1 = row("SELECT id, status FROM businesses WHERE owner_id = ? ORDER BY id LIMIT 1", [(int)$navU['id']]);
+      // website comes along for the tool links below, which ask Toutify
+      // about this member's own address.
+      $navBiz1 = row("SELECT id, status, website FROM businesses WHERE owner_id = ? ORDER BY id LIMIT 1",
+                     [(int)$navU['id']]);
       [$navCtaTxt, $navCtaUrl] = !$navBiz1
           ? ['Add my business', '/members/listings/new']
           : (($navBiz1['status'] ?? '') !== 'live'
@@ -104,14 +107,48 @@ $navIcon = function (string $n): string {
     <a class="mb-cta" href="<?= e($navCtaUrl) ?>"><span aria-hidden="true">+</span> <?= e($navCtaTxt) ?></a>
   <?php endif; ?>
 
+  <?php
+    // The three sister tools that get their own nav rows. Addresses come from
+    // the same live list the dashboard and the storefront read, so a tool
+    // that moves does not leave a dead link here; toutify_products() is the
+    // fallback for the one case that list cannot cover, which is Toutify
+    // never having been reachable and nothing cached.
+    $navTools = [
+      ['promomonster',  'Customer Reviews', 'star'],
+      ['leadcrazy',     'Lead Form',        'form'],
+      ['contentvendor', 'Content Studio',   'megaphone'],
+    ];
+    $navUrls = [];
+    foreach (toutify_site_cards_for($navBiz1['website'] ?? null) as $navC) {
+      if ($navC['url'] !== '') $navUrls[$navC['key']] = $navC['url'];
+    }
+    foreach (toutify_products() as $navP) {
+      if (empty($navUrls[$navP['key']]) && $navP['url'] !== '') $navUrls[$navP['key']] = $navP['url'];
+    }
+  ?>
+
   <nav class="side-nav">
     <p class="mb-sec">Workspace</p>
     <a class="<?= $cur === '/members' ? 'active' : '' ?>" href="/members"><?= $navIcon('home') ?>Dashboard</a>
     <a class="<?= $is('/members/listings') ?>" href="/members/listings"><?= $navIcon('list') ?>My listings</a>
     <a class="<?= $is('/members/promotions') ?>" href="/members/promotions"><?= $navIcon('rocket') ?>Promotion engine</a>
     <a class="<?= $is('/members/tokens') ?>" href="/members/tokens"><?= $navIcon('coin') ?>Tokens</a>
-    <a class="<?= $is('/members/article') ?>" href="/members/article"><?= $navIcon('doc') ?>Monthly article</a>
     <a class="<?= $is('/members/analytics') ?>" href="/members/analytics"><?= $navIcon('chart') ?>Analytics</a>
+
+    <?php // Their own heading, because every row under it leaves this site.
+          // Mixed into Workspace they would look like pages here, and a nav
+          // item that silently hands you to another domain is the kind of
+          // thing people only notice after it has happened. ?>
+    <?php if ($navUrls): ?>
+      <p class="mb-sec"><?= e($navBy) ?> tools</p>
+      <?php foreach ($navTools as [$navK, $navLabel, $navIc]): ?>
+        <?php if (empty($navUrls[$navK])) continue; ?>
+        <a class="mb-out" href="<?= e($navUrls[$navK]) ?>" rel="noopener">
+          <?= toutify_service_icon($navK) ?><?= e($navLabel) ?>
+          <span class="mb-out-mark" aria-hidden="true">&#8599;</span>
+        </a>
+      <?php endforeach; ?>
+    <?php endif; ?>
 
     <p class="mb-sec">Account</p>
     <a class="<?= $is('/members/billing') ?>" href="/members/billing"><?= $navIcon('card') ?>Plan &amp; billing</a>
