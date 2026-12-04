@@ -51,11 +51,17 @@ $tlBy = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
       <h2><?= e($slot['field']) ?></h2>
       <p class="mute" style="margin-top:0"><?= e($slot['help']) ?></p>
 
+      <?php // No listing is not a reason to withhold the box. The snippet
+            // belongs to the account; it simply has nowhere to appear until
+            // there is a storefront, and the line below says so rather than
+            // sending somebody away and losing what they came to paste. ?>
       <?php if (!$biz): ?>
-        <p class="mute">You have no listing yet, so there is no storefront to put this on.</p>
-        <a class="btn btn-primary" href="/members/listings/new">Add my business</a>
+        <p class="flash flash-info" style="margin:0 0 14px">You can paste this in now. It will
+          appear once you have added your business and the listing is live &mdash;
+          <a href="/members/listings/new" style="font-weight:700">add it here</a>.</p>
+      <?php endif; ?>
 
-      <?php elseif (!embeds_ready()): ?>
+      <?php if (!embeds_ready()): ?>
         <?php // Code deployed, SQL not run. Say which, rather than failing on
               // save with a database error the member cannot act on. ?>
         <p class="flash flash-error" style="margin:0">This is not switched on yet — the site owner

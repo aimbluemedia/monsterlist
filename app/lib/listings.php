@@ -48,10 +48,18 @@ function listings_count_category(string $catId): int
 
 function business_in_city(int $cityId, string $slug): ?array
 {
+    // The owner's embed snippets ride along on the join rather than costing
+    // a second query on every storefront view. An unclaimed listing has no
+    // owner and so no snippets, which is the correct answer for it anyway.
+    // Named only once the column exists: this code deploys before the SQL
+    // is run, and selecting a column that is not there would 500 every
+    // storefront on the site rather than quietly showing one fewer block.
+    $embedCol = embeds_ready() ? ', u.toutify_embeds' : '';
     return row(
-        "SELECT b.*, c.label AS category_label, c.icon AS category_icon
+        "SELECT b.*, c.label AS category_label, c.icon AS category_icon$embedCol
          FROM businesses b
          LEFT JOIN categories c ON c.id = b.category_id
+         LEFT JOIN users u      ON u.id = b.owner_id
          WHERE b.city_id = ? AND b.slug = ? AND b.status = 'live'",
         [$cityId, $slug]
     );

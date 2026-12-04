@@ -97,7 +97,8 @@ function toutify_migrate(): array
         ['businesses', 'toutify_sites',      'TEXT NULL'],
         // Sister-site snippets a member pastes in, shown on their
         // storefront. JSON: {"reviews":{"type":..,"url":..}, ...}
-        ['businesses', 'toutify_embeds',     'TEXT NULL'],
+        // On the MEMBER, so it can be filled in before a listing exists.
+        ['users', 'toutify_embeds',          'TEXT NULL'],
     ];
     foreach ($cols as [$t, $c, $type]) {
         if (column_exists($t, $c)) continue;

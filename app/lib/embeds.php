@@ -19,11 +19,20 @@
 // are discarded by never being read in the first place.
 // ===========================================================================
 
-/** Is businesses.toutify_embeds there yet? Code ships before the SQL runs. */
+/**
+ * Is users.toutify_embeds there yet? Code ships before the SQL runs.
+ *
+ * It hangs off the MEMBER, not the listing. A member can have a PromoMonster
+ * widget set up before they have written their listing — that is the normal
+ * order, since the widget is a thing they made on another site — and keying
+ * it to a listing meant the box could not be filled in until one existed.
+ * One account is one business here, so the member is the right owner for it
+ * and whatever storefront they end up with displays it.
+ */
 function embeds_ready(): bool
 {
     static $ok = null;
-    if ($ok === null) $ok = column_exists('businesses', 'toutify_embeds');
+    if ($ok === null) $ok = column_exists('users', 'toutify_embeds');
     return $ok;
 }
 
@@ -182,10 +191,15 @@ function embed_parse(string $raw): array
     return ['type' => $type, 'url' => $url, 'error' => ''];
 }
 
-/** Everything stored for one listing: ['reviews' => ['type','url'], ...]. */
-function embeds_for(array $b): array
+/**
+ * Everything stored for one member: ['reviews' => ['type','url'], ...].
+ *
+ * Takes any row carrying a toutify_embeds field — a user row in the member
+ * area, or a storefront's joined owner row on the public side.
+ */
+function embeds_for(array $row): array
 {
-    $raw = json_decode((string)($b['toutify_embeds'] ?? ''), true);
+    $raw = json_decode((string)($row['toutify_embeds'] ?? ''), true);
     $out = [];
     foreach (embed_slots() as $k => $s) {
         $v = is_array($raw) && is_array($raw[$k] ?? null) ? $raw[$k] : null;
@@ -198,16 +212,16 @@ function embeds_for(array $b): array
     return $out;
 }
 
-/** Store one slot. Returns [saved?, message]. An empty paste clears the slot. */
-function embed_save(int $businessId, string $key, string $raw): array
+/** Store one slot for a member. Returns [saved?, message]. Empty clears it. */
+function embed_save(int $userId, string $key, string $raw): array
 {
     if (!embeds_ready())        return [false, 'The database is not ready for this yet.'];
     if (!embed_slot($key))      return [false, 'Unknown section.'];
 
-    $b = row('SELECT toutify_embeds FROM businesses WHERE id = ?', [$businessId]);
-    if (!$b) return [false, 'That listing no longer exists.'];
+    $u = row('SELECT toutify_embeds FROM users WHERE id = ?', [$userId]);
+    if (!$u) return [false, 'That account no longer exists.'];
 
-    $all = json_decode((string)($b['toutify_embeds'] ?? ''), true);
+    $all = json_decode((string)($u['toutify_embeds'] ?? ''), true);
     if (!is_array($all)) $all = [];
 
     $parsed = embed_parse($raw);
@@ -218,11 +232,11 @@ function embed_save(int $businessId, string $key, string $raw): array
         $msg = 'Removed from your storefront.';
     } else {
         $all[$key] = ['type' => $parsed['type'], 'url' => $parsed['url']];
-        $msg = 'Saved. It is on your storefront now.';
+        $msg = 'Saved.';
     }
 
-    q('UPDATE businesses SET toutify_embeds = ? WHERE id = ?',
-      [$all ? json_encode($all) : null, $businessId]);
+    q('UPDATE users SET toutify_embeds = ? WHERE id = ?',
+      [$all ? json_encode($all) : null, $userId]);
     return [true, $msg];
 }
 
@@ -234,10 +248,10 @@ function embed_save(int $businessId, string $key, string $raw): array
  * and nothing else — no forms posting to third parties, no reaching into
  * this page, no top-level navigation it was not asked for.
  */
-function embed_render(array $b, string $key): string
+function embed_render(array $row, string $key): string
 {
     $slot = embed_slot($key);
-    $all  = embeds_for($b);
+    $all  = embeds_for($row);
     if (!$slot || empty($all[$key])) return '';
     $e = $all[$key];
 

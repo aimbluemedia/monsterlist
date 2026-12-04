@@ -351,11 +351,13 @@ if ($sub === 'dashboard') {
            LEFT JOIN regions r ON r.id = ci.region_id
           WHERE b.owner_id = ? ORDER BY b.id LIMIT 1', [(int)$u['id']]);
 
+    // Saving does not need a listing. The snippet is the member's, and it
+    // waits on the account until there is a storefront to show it on.
     $saved = '';
     $error = '';
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $biz) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
-        [$ok, $msg] = embed_save((int)$biz['id'], $slot['key'], (string)post('snippet'));
+        [$ok, $msg] = embed_save((int)$u['id'], $slot['key'], (string)post('snippet'));
         if ($ok) { flash_set('success', $msg); redirect($slot['path']); }
         $error = $msg;
         $saved = (string)post('snippet');
@@ -368,7 +370,7 @@ if ($sub === 'dashboard') {
     foreach ($cards as $c) if ($c['key'] === $slot['service']) { $card = $c; break; }
     $active = $card !== null && $card['active'];
 
-    $current = $biz ? (embeds_for($biz)[$slot['key']]['url'] ?? '') : '';
+    $current = embeds_for($u)[$slot['key']]['url'] ?? '';
     $meta    = ['title' => $slot['label'] . " — $site", 'robots' => 'noindex'];
     view('account/tool', compact('meta', 'u', 'plan', 'slot', 'biz', 'card', 'active', 'current', 'saved', 'error'));
 
