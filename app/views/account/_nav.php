@@ -165,4 +165,25 @@ $navIcon = function (string $n): string {
       </span>
     </a>
   <?php endif; ?>
+
+  <?php
+    // What the one account actually covers. Written out rather than taken
+    // from the live site list, because two of the six — the directories —
+    // are not sites that list returns, and half a list from one source with
+    // the rest bolted on would drift the first time either changed.
+    $navCovers = ['SearchMonster', 'LeadCrazy', 'ContentVendor', 'PromoMonster',
+                  'Free State Directories', 'Powerful Niche Directories'];
+  ?>
+  <a class="mb-promo" href="<?= e(toutify_issuer() . '/') ?>" rel="noopener">
+    <span class="mb-promo-brand"><?= e($navBy) ?></span>
+    <b><?= e($navSite) ?> <span>powered by <?= e($navBy) ?></span></b>
+    <em>Activate your account</em>
+    <span class="mb-promo-sub">Free access to all of it:</span>
+    <ul>
+      <?php foreach ($navCovers as $navCv): ?>
+        <li><?= e($navCv) ?></li>
+      <?php endforeach; ?>
+    </ul>
+    <span class="mb-promo-go">Activate on <?= e($navBy) ?> &#8599;</span>
+  </a>
 </div>
