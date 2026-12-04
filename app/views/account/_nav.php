@@ -175,15 +175,27 @@ $navIcon = function (string $n): string {
                   'Free State Directories', 'Powerful Niche Directories'];
   ?>
   <a class="mb-promo" href="<?= e(toutify_issuer() . '/') ?>" rel="noopener">
-    <span class="mb-promo-brand"><?= e($navBy) ?></span>
-    <b><?= e($navSite) ?> <span>powered by <?= e($navBy) ?></span></b>
-    <em>Activate your account</em>
-    <span class="mb-promo-sub">Free access to all of it:</span>
+    <?php // The emblem and the glow are decoration and say nothing a screen
+          // reader needs; everything they imply is in the words below. ?>
+    <span class="mb-promo-glow" aria-hidden="true"></span>
+
+    <span class="mb-promo-top">
+      <span class="mb-promo-seal" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg>
+      </span>
+      <span class="mb-promo-brand"><?= e($navSite) ?><i>powered by <?= e($navBy) ?></i></span>
+    </span>
+
+    <b class="mb-promo-h">Activate<br>your account</b>
+    <span class="mb-promo-sub"><i>Free</i> access to all of it</span>
+
     <ul>
       <?php foreach ($navCovers as $navCv): ?>
         <li><?= e($navCv) ?></li>
       <?php endforeach; ?>
     </ul>
-    <span class="mb-promo-go">Activate on <?= e($navBy) ?> &#8599;</span>
+
+    <span class="mb-promo-go">Activate on <?= e($navBy) ?> <i aria-hidden="true">&rarr;</i></span>
   </a>
 </div>
