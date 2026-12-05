@@ -73,6 +73,39 @@
     </form>
   <?php endif; ?>
 
+  <?php // What other systems asked this site for and did not find.
+        //
+        // Toutify reports a failed import as a network error, which says
+        // nothing about which address it called. Every miss on /api/* is
+        // recorded with its path and method, so the next attempt answers
+        // the question instead of raising it.
+        $auLog = json_decode(setting('api_unknown_log'), true);
+        $auLog = is_array($auLog) ? $auLog : [];
+  ?>
+  <?php if ($auLog): ?>
+  <div class="card card-pad" style="margin:0 0 14px">
+    <h3 style="margin-top:0">API calls that found nothing</h3>
+    <p class="mute" style="font-size:.9rem;margin:.2rem 0 .8rem">
+      This site serves <code>POST /api/members</code> and <code>POST /api/websites</code>.
+      Something called these instead &mdash; most recent first.
+    </p>
+    <div class="table-wrap table-narrow">
+      <table class="table">
+        <tr><th>Asked for</th><th>Method</th><th>When</th></tr>
+        <?php foreach (array_slice($auLog, 0, 10) as $auR): ?>
+          <tr><td><code><?= e((string)($auR['path'] ?? '?')) ?></code></td>
+              <td class="mute"><?= e((string)($auR['method'] ?? '?')) ?></td>
+              <td class="mute"><?= e(date('j M, H:i', (int)($auR['at'] ?? 0))) ?></td></tr>
+        <?php endforeach; ?>
+      </table>
+    </div>
+    <form method="post" style="margin:10px 0 0">
+      <?= csrf_field() ?><input type="hidden" name="action" value="clear_api_log">
+      <button class="btn btn-sm btn-ghost">Clear</button>
+    </form>
+  </div>
+  <?php endif; ?>
+
   <?php // Storefront addresses that no longer match the business name.
         // Counted here rather than only after pressing, because this changes
         // public URLs and nobody should have to press a button to find out

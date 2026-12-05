@@ -599,6 +599,14 @@ if ($sub === 'dashboard') {
     // is no use at all on a host reached through git pull and phpMyAdmin — and
     // a one-off job that can only be run a way the owner cannot reach is a
     // feature that never switches on. Same function either way.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'clear_api_log') {
+        csrf_check();
+        require_superadmin();
+        setting_save('api_unknown_log', '');
+        flash_set('success', 'Cleared.');
+        redirect('/superadmin/diagnostics');
+    }
+
     // Make every storefront address the business name in dashes, recording
     // the old address so it 301s afterwards.
     if ($_SERVER['REQUEST_METHOD'] === 'POST'
