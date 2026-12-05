@@ -98,6 +98,28 @@ function toutify_apply_member(array $user, array $c, bool $force = false): void
 
     $args[] = (int)$user['id'];
     q('UPDATE users SET ' . implode(', ', $sets) . ' WHERE id = ?', $args);
+
+    // ---- carry a changed address down onto the listings -----------------
+    //
+    // Updating users.website alone is half a change. The storefront shows
+    // the LISTING's address and the live tool lookup is keyed on it, so an
+    // account whose address moved at Toutify would go on publishing the old
+    // one and asking about the old one. Tested before this existed: the
+    // account updated and the listing did not.
+    //
+    // Only listings that were FOLLOWING the old address, or have none. One
+    // pointed somewhere else deliberately is left alone — that is a
+    // decision somebody took here, and this is a sync, not a reset.
+    $newSite = isset($c['website']) ? trim((string)$c['website']) : '';
+    $oldSite = trim((string)($user['website'] ?? ''));
+    if ($newSite !== '' && toutify_url_key($newSite) !== toutify_url_key($oldSite)) {
+        foreach (rows('SELECT id, website FROM businesses WHERE owner_id = ?', [(int)$user['id']]) as $b) {
+            $cur = trim((string)$b['website']);
+            if ($cur !== '' && toutify_url_key($cur) !== toutify_url_key($oldSite)) continue;
+            q('UPDATE businesses SET website = ? WHERE id = ?',
+              [mb_substr($newSite, 0, 255), (int)$b['id']]);
+        }
+    }
 }
 
 /** Toutify's country name or code → the two-letter code MonsterList stores. */
