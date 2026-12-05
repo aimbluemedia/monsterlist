@@ -2307,3 +2307,11 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
 /* "we have not checked" is not the same as "off" — amber, not grey */
 .dt-state.dt-unknown,.tl-state.tl-unknown{color:var(--gold)}
 .dt-state.dt-unknown i,.tl-state.tl-unknown i{background:var(--gold)}
+
+/* a field whose value belongs to Toutify */
+.lf-locked{background:var(--bg);color:var(--mute);cursor:not-allowed}
+.lf-locked-note{display:block;margin-top:5px;font-size:.78rem;color:var(--faint);line-height:1.45}
+.lf-locked-note a{color:var(--accent);font-weight:700}
+.md-locked{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--border2);
+  font-size:.88rem;color:var(--mute)}
+.md-locked b{color:var(--ink)}

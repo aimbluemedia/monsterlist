@@ -216,7 +216,15 @@ $listUrl    = e(listings_url($back, $listQ, 1, $backTier));
     <label>Description</label>
     <textarea name="description" rows="5" maxlength="5000"><?= e($v('description')) ?></textarea>
     <div class="form-grid">
-      <div><label>Website</label><input type="text" name="website" value="<?= e($v('website')) ?>" placeholder="https://…"></div>
+      <?php // Staff can still type here — somebody has to be able to fix a
+            // wrong address — but it is worth knowing it will not stick:
+            // the next member event from Toutify writes its own value back. ?>
+      <div><label>Website</label><input type="text" name="website" value="<?= e($v('website')) ?>" placeholder="https://…">
+        <?php if (!empty($owner) && toutify_owns_website($owner)): ?>
+          <small class="lf-locked-note">Toutify owns this address for
+            <?= e((string)$owner['email']) ?> and will write it back on their next sign-in.</small>
+        <?php endif; ?>
+      </div>
       <div><label>Year founded</label><input type="number" name="founded" value="<?= e($v('founded')) ?>" min="1800" max="<?= date('Y') ?>"></div>
     </div>
   </div>

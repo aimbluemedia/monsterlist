@@ -190,7 +190,21 @@ $revLinks = $editing ? wizard_links($biz['review_links'] ?? null) : [];
       <div class="card card-pad ed-card">
         <h3>Contact</h3>
         <div class="form-grid">
-          <div><label>Website</label><input type="text" name="website" value="<?= e($v('website')) ?>" placeholder="https://…"></div>
+          <?php // Locked to Toutify where Toutify has one. Shown rather than
+                // hidden, because a member looking for their website wants to
+                // see it — and told where to change it, because a disabled
+                // field with no explanation is just a broken field. ?>
+          <?php $lfLock = toutify_owns_website($u); ?>
+          <div><label>Website</label>
+            <?php if ($lfLock): ?>
+              <input type="text" value="<?= e((string)$u['website']) ?>" readonly class="lf-locked">
+              <small class="lf-locked-note">Set on <?= e(trim(setting('site_byline','Toutify')) ?: 'Toutify') ?>,
+                so it is the same everywhere &mdash;
+                <a href="<?= e(toutify_members_url()) ?>" rel="noopener">change it there &#8599;</a></small>
+            <?php else: ?>
+              <input type="text" name="website" value="<?= e($v('website')) ?>" placeholder="https://…">
+            <?php endif; ?>
+          </div>
           <div><label>Year founded</label><input type="number" name="founded" value="<?= e($v('founded')) ?>" min="1800" max="<?= date('Y') ?>"></div>
         </div>
         <?php // Phone and public email are paid features. The fields are not

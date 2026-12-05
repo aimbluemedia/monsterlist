@@ -155,6 +155,26 @@ function toutify_site_cards_for_member(array $u): array
 }
 
 /**
+ * Does Toutify own this account's web address?
+ *
+ * True only when the account is LINKED to Toutify and Toutify has actually
+ * given an address. Both halves matter. Without the link there is nothing to
+ * take the address from, and without an address there is nothing to take —
+ * and in either case locking the field would leave a member unable to set a
+ * website at all, which is worse than letting them set one Toutify will
+ * later overwrite.
+ *
+ * Where this is true the address is read-only here and changed on Toutify.
+ * It is one business across every site in the family, and two sites
+ * disagreeing about where it lives is the thing being prevented.
+ */
+function toutify_owns_website(array $u): bool
+{
+    return trim((string)($u['toutify_sub'] ?? '')) !== ''
+        && trim((string)($u['website'] ?? '')) !== '';
+}
+
+/**
  * Which address toutify_site_cards_for_member() answered about, or ''.
  *
  * It answers about ONE — the first, which member_domains() orders so that a

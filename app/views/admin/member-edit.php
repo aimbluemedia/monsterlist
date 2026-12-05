@@ -88,7 +88,17 @@
     </div>
   <?php endforeach; ?>
 
-  <?php if (is_superadmin()): ?>
+  <?php if (toutify_owns_website($m)): ?>
+    <?php // Linked to Toutify and Toutify has given an address, so that is
+          // the address — the same one on every site in the family. Adding
+          // another here would not change the listing's, which is read from
+          // Toutify, so the form would be a lever connected to nothing. ?>
+    <p class="md-locked">
+      <b><?= e(normalize_domain((string)$m['website']) ?: (string)$m['website']) ?></b>
+      comes from <?= e($mdBy) ?> and is used on every site in the family.
+      It is changed on <?= e($mdBy) ?>, not here.
+    </p>
+  <?php elseif (is_superadmin()): ?>
     <form method="post" class="md-add"><?= csrf_field() ?>
       <input type="hidden" name="action" value="add_domain">
       <label class="lbl" for="md-new">Add a website</label>

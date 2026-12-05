@@ -676,7 +676,13 @@ function listing_form_data(array $user, array $plan, int $exceptId = 0, bool $en
         'city_id'       => $cityId,
         'tagline'     => mb_substr(post('tagline'), 0, 255),
         'description' => sentence_cap(post('description'), $maxDesc),
-        'website'     => clean_url(post('website')),
+        // Toutify's where Toutify owns it. The field is read-only in the
+        // form, but a read-only input still posts, so the lock has to be
+        // here — in the one place both the create and the edit paths go
+        // through — or it is decoration a curl request walks straight past.
+        'website'     => toutify_owns_website($user)
+                             ? clean_url((string)$user['website'])
+                             : clean_url(post('website')),
         'address'     => mb_substr(post('address'), 0, 255),
         'founded'     => (int)post('founded') ?: null,
     ];
