@@ -36,6 +36,24 @@ function toutify_client_secret(): string { return toutify_cfg('client_secret'); 
 function toutify_webhook_secret(): string { return toutify_cfg('webhook_secret'); }
 
 /**
+ * Where Toutify sends a member after they sign out.
+ *
+ * It has to be one of the "After-logout addresses" registered against the
+ * site at Toutify, or the sign-out request is refused and the member is
+ * left sitting on Toutify. This was hard-coded to the site root while the
+ * registration listed /members, which is exactly the kind of mismatch that
+ * works in testing and fails the first time somebody logs out.
+ *
+ * A path or a full address; a path is resolved against this site.
+ */
+function toutify_post_logout_url(): string
+{
+    $v = trim(toutify_cfg('post_logout', '/'));
+    if ($v === '') $v = '/';
+    return preg_match('#^https?://#i', $v) ? $v : site_url($v);
+}
+
+/**
  * 'off', 'test' or 'live'.
  *
  * Anything unrecognised — including a missing setting — reads as 'off', so a

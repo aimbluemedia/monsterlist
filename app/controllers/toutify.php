@@ -342,7 +342,11 @@ if ($tfAction === 'login') {
     if (($_GET['signup'] ?? '') === '1')          $params['prompt'] = 'create';
     if (trim((string)($_GET['login_hint'] ?? ''))) $params['login_hint'] = trim((string)$_GET['login_hint']);
 
-    redirect(toutify_endpoint('authorization_endpoint', '/oauth/authorize') . '?' . http_build_query($params));
+    // The second argument is only reached if the discovery document
+    // cannot be fetched. These were /oauth/* and Toutify serves
+    // /oidc/* — checked against the live document — so every fallback
+    // here was a 404 waiting for the day discovery was unreachable.
+    redirect(toutify_endpoint('authorization_endpoint', '/oidc/authorize') . '?' . http_build_query($params));
 
 } elseif ($tfAction === 'initiate') {
     // Toutify's dashboard sends members here. The issuer is checked because
@@ -373,7 +377,7 @@ if ($tfAction === 'login') {
     $code = (string)($_GET['code'] ?? '');
     if ($code === '' || $verifier === '') $fail('no code came back');
 
-    [$st, $tok] = toutify_post_form(toutify_endpoint('token_endpoint', '/oauth/token'), [
+    [$st, $tok] = toutify_post_form(toutify_endpoint('token_endpoint', '/oidc/token'), [
         'grant_type'    => 'authorization_code',
         'code'          => $code,
         'redirect_uri'  => site_url('/auth/toutify/callback'),
@@ -388,7 +392,7 @@ if ($tfAction === 'login') {
 
     // UserInfo is the fuller picture — the websites list in particular.
     if (!empty($tok['access_token'])) {
-        [$ust, $info] = toutify_http('GET', toutify_endpoint('userinfo_endpoint', '/oauth/userinfo'), null,
+        [$ust, $info] = toutify_http('GET', toutify_endpoint('userinfo_endpoint', '/oidc/userinfo'), null,
             ['Authorization: Bearer ' . $tok['access_token']], 2);
         if ($ust === 200 && is_array($info)) {
             // The subject has to agree, or we would be merging one person's
@@ -433,10 +437,10 @@ if ($tfAction === 'login') {
     if ($sub !== '') toutify_session_revoke($sub, $sid !== '' ? $sid : null);
     logout_user();
 
-    $end = toutify_endpoint('end_session_endpoint', '/oauth/logout');
+    $end = toutify_endpoint('end_session_endpoint', '/oidc/logout');
     redirect($end . '?' . http_build_query(array_filter([
         'id_token_hint'            => $idToken,
-        'post_logout_redirect_uri' => site_url('/'),
+        'post_logout_redirect_uri' => toutify_post_logout_url(),
         'state'                    => bin2hex(random_bytes(8)),
         'client_id'                => toutify_client_id(),
     ])));
