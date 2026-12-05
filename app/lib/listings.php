@@ -160,6 +160,15 @@ function spotlight_category(int $limit = 6, int $min = 6): array
  */
 function best_scored_businesses(int $limit = 6, int $pool = 60): array
 {
+    // $pool is kept for callers that still pass it; it is no longer used.
+    // It named the old approach's central mistake, which was to pick sixty
+    // listings by ONE ordering and then sort those by a different one.
+    unset($pool);
+
+    $ids = best_scored_ids($limit);
+    if (!$ids) return [];
+
+    $in   = implode(',', array_fill(0, count($ids), '?'));
     $rows = rows(
         "SELECT b.*, c.label AS category_label, c.icon AS category_icon,
                 ci.name AS city_name, ci.slug AS city_slug, ci.country_code, ci.region_id,
@@ -168,18 +177,65 @@ function best_scored_businesses(int $limit = 6, int $pool = 60): array
            LEFT JOIN categories c ON c.id = b.category_id
            JOIN cities ci ON ci.id = b.city_id
            LEFT JOIN regions r ON r.id = ci.region_id
-          WHERE b.status = 'live'
-       ORDER BY " . featured_sql('b') . " DESC, b.tier = 'pro' DESC, b.review_count DESC, b.id DESC
-          LIMIT " . (int)$pool
-    );
-    if (!$rows) return [];
+          WHERE b.id IN ($in)", $ids);
 
-    usort($rows, function (array $x, array $y) {
-        return monster_score($y) <=> monster_score($x);
-    });
-    return array_slice($rows, 0, $limit);
+    // SQL returns them in whatever order it likes; the ranking is the point.
+    $byId = [];
+    foreach ($rows as $r) $byId[(int)$r['id']] = $r;
+    $out = [];
+    foreach ($ids as $id) if (isset($byId[$id])) $out[] = $byId[$id];
+    return $out;
 }
 
+/**
+ * The ids of the highest-scoring live listings, best first.
+ *
+ * ===========================================================================
+ * WHY THIS IS NOT A SQL ORDER BY
+ *
+ * monster_score() is PHP — it weighs a dozen columns and decodes two JSON
+ * ones — so the database cannot sort by it. What this used to do was take
+ * sixty listings ordered by featured, then paid, then review count, and sort
+ * THOSE by score. Which is not the same question: a complete free listing
+ * with no reviews never entered the sixty, so the section headed "the most
+ * complete listings in the directory, by MonsterScore" could not show it.
+ * Measured on a test set, it was showing listings scoring 35 while three
+ * scoring 68 sat outside the pool.
+ *
+ * So every live listing is scored. The read is narrow — only the columns the
+ * score is made of — and the answer is cached, because this runs on the
+ * busiest page on the site and the ranking does not change by the second.
+ * ===========================================================================
+ */
+function best_scored_ids(int $limit = 6): array
+{
+    $key    = 'best-scored|' . $limit;
+    $cached = cache_get($key, 600);
+    if (is_array($cached['ids'] ?? null)) return array_map('intval', $cached['ids']);
+
+    // Only what monster_score() actually reads. On a directory of a few
+    // thousand this is a narrow scan, not the full joined rows the section
+    // ends up showing.
+    $cols = 'id, logo_url, description, tagline, phone, website, email, address,
+             verified, review_count, rating, tier, social';
+    if (toutify_sites_ready()) $cols .= ', toutify_sites';
+
+    $scored = [];
+    foreach (rows("SELECT $cols FROM businesses WHERE status = 'live'") as $b) {
+        $scored[] = [(int)$b['id'], monster_score($b)];
+    }
+    if (!$scored) return [];
+
+    usort($scored, function (array $x, array $y) {
+        // Score first; the id breaks a tie so the order is stable between
+        // runs rather than depending on what the database felt like.
+        return $y[1] <=> $x[1] ?: $y[0] <=> $x[0];
+    });
+
+    $ids = array_map(fn($r) => $r[0], array_slice($scored, 0, $limit));
+    cache_put($key, ['ids' => $ids]);
+    return $ids;
+}
 
 function search_businesses(string $qstr, int $page = 1, int $perPage = 20): array
 {
