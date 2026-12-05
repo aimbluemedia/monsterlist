@@ -51,9 +51,47 @@ if ($sub === 'dashboard') {
     header('Content-Type: application/json; charset=UTF-8');
     csrf_check();
 
+    // ---- make sure something JSON-shaped always comes back ---------------
+    //
+    // The browser does JSON.parse() on whatever arrives and shows "Network
+    // error" when that throws, which is the least informative thing it could
+    // say and covers two very different failures: nothing arrived, or
+    // something arrived that was not JSON. A PHP fatal or a hit on
+    // max_execution_time produces the second, and the member is told their
+    // network is at fault.
+    $aiDone = false;
+    register_shutdown_function(function () use (&$aiDone) {
+        if ($aiDone) return;
+        $e     = error_get_last();
+        $fatal = $e && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true);
+        $timed = $fatal && stripos((string)$e['message'], 'maximum execution time') !== false;
+
+        if ($timed) {
+            $why = 'Reading your website took longer than this server allows. '
+                 . 'Please fill the form in below.';
+        } elseif ($fatal) {
+            $why = 'Something went wrong reading your website. Please fill the form in below.';
+            error_log('MonsterList: AI autofill died — ' . $e['message']);
+        } else {
+            $why = 'Reading your website did not finish. Please fill the form in below.';
+        }
+        if (!headers_sent()) header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['ok' => false, 'error' => $why]);
+    });
+
+    // Fetching somebody else's site and asking an AI about it is slow, and a
+    // host that cuts scripts off at 30 seconds would kill this one mid-call.
+    // Ask for more, then spend only what we actually got: shared hosts are
+    // free to ignore set_time_limit(), so the AI timeout is derived from what
+    // the limit says afterwards rather than from what was requested.
+    @set_time_limit(180);
+    $aiLimit  = (int)ini_get('max_execution_time');          // 0 means no limit
+    $aiBudget = $aiLimit > 0 ? max(15, $aiLimit - 25) : 120; // 25s for the fetch and the rest
+
     // simple per-session throttle: 10 autofills per hour
     $_SESSION['ai_fills'] = array_filter($_SESSION['ai_fills'] ?? [], fn($t) => $t > time() - 3600);
     if (count($_SESSION['ai_fills']) >= 10) {
+        $aiDone = true;
         echo json_encode(['ok' => false, 'error' => 'AI fill limit reached — try again in a little while.']);
         exit;
     }
@@ -62,10 +100,11 @@ if ($sub === 'dashboard') {
     // enforcement. When the account has a registered domain that is the only
     // site we will read, whatever the request body says.
     $url = !empty($u['website']) ? (string)$u['website'] : trim((string)post('url'));
-    if ($url === '') { echo json_encode(['ok' => false, 'error' => 'Please enter your website address.']); exit; }
+    if ($url === '') { $aiDone = true; echo json_encode(['ok' => false, 'error' => 'Please enter your website address.']); exit; }
 
-    $fields = ai_extract_listing($url, $aiError);
+    $fields = ai_extract_listing($url, $aiError, $aiBudget);
     if ($fields === null) {
+        $aiDone = true;
         echo json_encode(['ok' => false, 'error' => $aiError ?: 'Something went wrong — please fill the form manually.']);
         exit;
     }
@@ -73,6 +112,7 @@ if ($sub === 'dashboard') {
     // Hold the suggested services for the wizard's next step. They are not form
     // fields, so they would otherwise be thrown away on submit.
     $_SESSION['ai_services'] = $fields['services'] ?? [];
+    $aiDone = true;
     echo json_encode(['ok' => true, 'fields' => $fields], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 

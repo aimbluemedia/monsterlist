@@ -54,7 +54,13 @@ document.addEventListener('DOMContentLoaded', function () {
       data.append('_csrf', aiUrl.getAttribute('data-csrf'));
       data.append('url', url);
 
-      fetch('/account/listings/autofill', { method: 'POST', body: data })
+      // /members, not /account. The member area was renamed and /account
+      // kept answering with a 301 for old links — which is right for a
+      // bookmark and fatal for this: a browser following a 301 re-sends a
+      // POST as a GET, the route needs POST, so the handler never ran and
+      // what came back was HTML. JSON.parse() then threw and the member was
+      // told their network had failed.
+      fetch('/members/listings/autofill', { method: 'POST', body: data })
         .then(function (r) { return r.json(); })
         .then(function (res) {
           aiBtn.disabled = false;

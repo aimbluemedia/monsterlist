@@ -330,7 +330,7 @@ function ai_listing_schema(array $categoryIds): array
  * Ask Claude to extract listing fields from the website context.
  * Returns the decoded array, or null with $error set.
  */
-function ai_extract_listing(string $url, ?string &$error = null): ?array
+function ai_extract_listing(string $url, ?string &$error = null, int $timeout = 120): ?array
 {
     $error = null;
     if (!ai_configured()) { $error = 'AI fill is not configured yet (missing Anthropic API key in app/config.php).'; return null; }
@@ -358,7 +358,12 @@ function ai_extract_listing(string $url, ?string &$error = null): ?array
         'output_config' => ['format' => ['type' => 'json_schema', 'schema' => ai_listing_schema($catIds)]],
     ];
 
-    $data = ai_request($body, 120, $error);
+    // The caller decides how long this may take, because the caller is the
+    // one with a deadline: a web request dies at max_execution_time and a
+    // background script does not. Fixed at 120 it could outlive the request
+    // it was serving on any host with the usual 30-second limit, and the
+    // member would see "Network error" instead of a reason.
+    $data = ai_request($body, max(15, $timeout), $error);
     if ($data === null) return null;
     if (($data['stop_reason'] ?? '') === 'refusal') { $error = 'The AI declined to process this website.'; return null; }
     if (($data['stop_reason'] ?? '') === 'max_tokens') { $error = 'The AI response was cut short — please try again.'; return null; }
