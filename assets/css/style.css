@@ -2315,3 +2315,14 @@ a.sf-tool-on:hover{background:#d8f1e7;border-color:#7fcbb0}
 .md-locked{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--border2);
   font-size:.88rem;color:var(--mute)}
 .md-locked b{color:var(--ink)}
+
+/* links Toutify keeps, shown rather than edited */
+.lk-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.lk-head h3{margin:0}
+.lk-none{margin:0}
+.lk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.lk-list li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:9px 11px;
+  border:1px solid var(--border);border-radius:9px;background:#fbfcfe}
+.lk-list span{min-width:150px;font-weight:700;font-size:.86rem}
+.lk-list a{color:var(--accent);font-size:.84rem;word-break:break-all}
+

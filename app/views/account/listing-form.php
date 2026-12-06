@@ -294,30 +294,83 @@ $revLinks = $editing ? wizard_links($biz['review_links'] ?? null) : [];
         </div>
       <?php endif; ?>
 
+      <?php // Social media and Our Reviews are Toutify's once the listing is
+            // tied to one of its websites: the member edits them there and
+            // this page shows them. A listing with no Toutify website has
+            // nowhere else to edit them and keeps its own fields.
+            $lkOwned = $editing && toutify_owns_links($biz);
+            $lkEdit  = $lkOwned ? toutify_website_edit_url($biz) : '';
+            $lkBy    = trim(setting('site_byline', 'Toutify')) ?: 'Toutify';
+      ?>
+
       <div class="card card-pad ed-card">
-        <h3>Social media</h3>
-        <p class="mute ed-note">Paste the address of each profile you have. Leave the rest blank.</p>
-        <div class="form-grid">
-          <?php foreach (social_nets() as $net => $netLabel): ?>
-            <div>
-              <label><?= e($netLabel) ?></label>
-              <input type="text" name="social_<?= e($net) ?>" value="<?= e($_SERVER['REQUEST_METHOD'] === 'POST' ? post('social_' . $net) : ($social[$net] ?? '')) ?>" placeholder="https://…">
-            </div>
-          <?php endforeach; ?>
+        <div class="lk-head">
+          <h3>Social media</h3>
+          <?php if ($lkOwned && $lkEdit !== ''): ?>
+            <a class="btn btn-sm btn-ghost" href="<?= e($lkEdit) ?>" rel="noopener">Edit on <?= e($lkBy) ?> &#8599;</a>
+          <?php endif; ?>
         </div>
+        <?php if ($lkOwned): ?>
+          <p class="mute ed-note">Kept on <?= e($lkBy) ?>, so every site in the family shows the same ones.</p>
+          <?php // Only the ones that are filled in. Ten rows of "—" is a
+                // longer way of saying nothing. ?>
+          <?php $lkAny = array_filter($social); ?>
+          <?php if (!$lkAny): ?>
+            <p class="mute lk-none">None yet.</p>
+          <?php else: ?>
+            <ul class="lk-list">
+              <?php foreach (social_nets() as $net => $netLabel): ?>
+                <?php if (empty($social[$net])) continue; ?>
+                <li><span><?= e($netLabel) ?></span>
+                  <a href="<?= e($social[$net]) ?>" rel="noopener nofollow"><?= e($social[$net]) ?></a></li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+        <?php else: ?>
+          <p class="mute ed-note">Paste the address of each profile you have. Leave the rest blank.</p>
+          <div class="form-grid">
+            <?php foreach (social_nets() as $net => $netLabel): ?>
+              <div>
+                <label><?= e($netLabel) ?></label>
+                <input type="text" name="social_<?= e($net) ?>" value="<?= e($_SERVER['REQUEST_METHOD'] === 'POST' ? post('social_' . $net) : ($social[$net] ?? '')) ?>" placeholder="https://…">
+              </div>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
       </div>
 
       <div class="card card-pad ed-card">
-        <h3>Our Reviews</h3>
-        <p class="mute ed-note">Shown on your listing as “Our Reviews”. We link out — we never copy the reviews.</p>
-        <div class="form-grid">
-          <?php foreach (wizard_reviews() as $site => [$revLabel, $revPlaceholder]): ?>
-            <div>
-              <label><?= e($revLabel) ?></label>
-              <input type="text" name="review_<?= e($site) ?>" value="<?= e($_SERVER['REQUEST_METHOD'] === 'POST' ? post('review_' . $site) : ($revLinks[$site] ?? '')) ?>" placeholder="<?= e($revPlaceholder) ?>">
-            </div>
-          <?php endforeach; ?>
+        <div class="lk-head">
+          <h3>Our Reviews</h3>
+          <?php if ($lkOwned && $lkEdit !== ''): ?>
+            <a class="btn btn-sm btn-ghost" href="<?= e($lkEdit) ?>" rel="noopener">Edit on <?= e($lkBy) ?> &#8599;</a>
+          <?php endif; ?>
         </div>
+        <?php if ($lkOwned): ?>
+          <p class="mute ed-note">Kept on <?= e($lkBy) ?>. We link out &mdash; we never copy the reviews.</p>
+          <?php $lkAnyR = array_filter($revLinks); ?>
+          <?php if (!$lkAnyR): ?>
+            <p class="mute lk-none">None yet.</p>
+          <?php else: ?>
+            <ul class="lk-list">
+              <?php foreach (wizard_reviews() as $site => [$revLabel, $revPlaceholder]): ?>
+                <?php if (empty($revLinks[$site])) continue; ?>
+                <li><span><?= e($revLabel) ?></span>
+                  <a href="<?= e($revLinks[$site]) ?>" rel="noopener nofollow"><?= e($revLinks[$site]) ?></a></li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+        <?php else: ?>
+          <p class="mute ed-note">Shown on your listing as &ldquo;Our Reviews&rdquo;. We link out &mdash; we never copy the reviews.</p>
+          <div class="form-grid">
+            <?php foreach (wizard_reviews() as $site => [$revLabel, $revPlaceholder]): ?>
+              <div>
+                <label><?= e($revLabel) ?></label>
+                <input type="text" name="review_<?= e($site) ?>" value="<?= e($_SERVER['REQUEST_METHOD'] === 'POST' ? post('review_' . $site) : ($revLinks[$site] ?? '')) ?>" placeholder="<?= e($revPlaceholder) ?>">
+              </div>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
       </div>
 
       <div class="ed-actions">

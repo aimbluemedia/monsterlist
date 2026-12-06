@@ -529,9 +529,21 @@ function toutify_sites_refresh_by_url(int $maxSeconds = 20, int $maxListings = 0
                 if ($k !== '' && !in_array($k, $on, true)) $on[] = $k;
             }
 
-            $new = toutify_sites_encode($on);
-            if ($new === (string)($row['toutify_sites'] ?? '')) { $r['unchanged']++; continue; }
-            q('UPDATE businesses SET toutify_sites = ? WHERE id = ?', [$new, (int)$row['id']]);
+            // The catch-up carries the links too, on the same terms as the
+            // webhook: present replaces, absent leaves alone.
+            $sets = []; $args = [];
+            $new  = toutify_sites_encode($on);
+            if ($new !== (string)($row['toutify_sites'] ?? '')) { $sets[] = 'toutify_sites = ?'; $args[] = $new; }
+
+            $social = toutify_links_from_snapshot($w, 'social');
+            $revs   = toutify_links_from_snapshot($w, 'reviews');
+            if ($social !== null) { $sets[] = 'social = ?';       $args[] = $social ? json_encode($social) : null; }
+            if ($revs   !== null && column_exists('businesses', 'review_links')) {
+                                    $sets[] = 'review_links = ?'; $args[] = $revs   ? json_encode($revs)   : null; }
+
+            if (!$sets) { $r['unchanged']++; continue; }
+            $args[] = (int)$row['id'];
+            q('UPDATE businesses SET ' . implode(', ', $sets) . ' WHERE id = ?', $args);
             $r['updated']++;
         }
     }

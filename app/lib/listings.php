@@ -786,13 +786,29 @@ function listing_form_data(array $user, array $plan, int $exceptId = 0, bool $en
         return $out ? json_encode($out) : null;
     };
 
-    $netKeys = array_keys(social_nets());
-    if ($posted_any($netKeys, 'social_')) {
-        $data['social'] = $collect($netKeys, 'social_');
+    // Toutify keeps these for a listing tied to one of its websites, so a
+    // posted value is ignored there. The form shows them read-only, but a
+    // read-only field is presentation — the decision has to be taken here,
+    // where both the create and the edit path pass through, or a crafted
+    // POST walks straight past it.
+    //
+    // $exceptId is the listing being edited; a create has none, and a brand
+    // new listing has no Toutify website to be owned by yet.
+    $ownedByToutify = false;
+    if ($exceptId > 0) {
+        $existing = row('SELECT toutify_website_id FROM businesses WHERE id = ?', [$exceptId]);
+        $ownedByToutify = $existing && toutify_owns_links($existing);
     }
-    $reviewKeys = array_keys(wizard_reviews());
-    if ($posted_any($reviewKeys, 'review_')) {
-        $data['review_links'] = $collect($reviewKeys, 'review_');
+
+    if (!$ownedByToutify) {
+        $netKeys = array_keys(social_nets());
+        if ($posted_any($netKeys, 'social_')) {
+            $data['social'] = $collect($netKeys, 'social_');
+        }
+        $reviewKeys = array_keys(wizard_reviews());
+        if ($posted_any($reviewKeys, 'review_')) {
+            $data['review_links'] = $collect($reviewKeys, 'review_');
+        }
     }
 
     if ($enforce) {

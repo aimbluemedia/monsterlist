@@ -182,6 +182,11 @@ function toutify_apply_website(array $user, array $w): void
     // leave whatever is stored alone rather than emptying it.
     $sites = toutify_sites_ready() ? toutify_sites_from_website($w) : null;
 
+    // Likewise for the two link sets: null is "this snapshot does not carry
+    // them", [] is "it carries them and there are none".
+    $social = toutify_links_from_snapshot($w, 'social');
+    $revs   = toutify_links_from_snapshot($w, 'reviews');
+
     if (!$listings) {
         if ($url === '') return;                      // nothing to build a listing from
         $cityId = toutify_city_id($w['city'] ?? null, $w['state'] ?? null, $w['country'] ?? null);
@@ -213,9 +218,19 @@ function toutify_apply_website(array $user, array $w): void
         // above: the column may not exist yet on a site that has deployed the
         // code and not run the SQL, and one conditional UPDATE is cheaper to
         // read than a dynamically built column list.
+        $newId = (int)db()->lastInsertId();
         if ($sites !== null) {
             q('UPDATE businesses SET toutify_sites = ? WHERE id = ?',
-              [toutify_sites_encode($sites), (int)db()->lastInsertId()]);
+              [toutify_sites_encode($sites), $newId]);
+        }
+        // The links too, on a listing this snapshot has just created.
+        if ($social !== null) {
+            q('UPDATE businesses SET social = ? WHERE id = ?',
+              [$social ? json_encode($social) : null, $newId]);
+        }
+        if ($revs !== null && column_exists('businesses', 'review_links')) {
+            q('UPDATE businesses SET review_links = ? WHERE id = ?',
+              [$revs ? json_encode($revs) : null, $newId]);
         }
         refresh_city_count($cityId);
         return;
@@ -254,6 +269,23 @@ function toutify_apply_website(array $user, array $w): void
         }
         if ($tier !== '')   { $sets[] = 'toutify_tier = ?';  $args[] = mb_substr($tier, 0, 20); }
         if ($sites !== null){ $sets[] = 'toutify_sites = ?'; $args[] = toutify_sites_encode($sites); }
+
+        // Social and review links. Toutify keeps them, so what it sends
+        // REPLACES what is stored — a name it leaves out is a link the
+        // member has cleared there, and a sync that only ever added would
+        // make removing one impossible from the place that owns them.
+        //
+        // null means the snapshot carries no such key at all: an older
+        // Toutify that does not send them. That leaves the column alone.
+        // Clearing on null would have one old notice wipe every link.
+        if ($social !== null) {
+            $sets[] = 'social = ?';
+            $args[] = $social ? json_encode($social) : null;
+        }
+        if ($revs !== null && column_exists('businesses', 'review_links')) {
+            $sets[] = 'review_links = ?';
+            $args[] = $revs ? json_encode($revs) : null;
+        }
         if ($when > 0)      { $sets[] = 'toutify_updated_at = ?'; $args[] = $when; }
         $args[] = (int)$b['id'];
         q('UPDATE businesses SET ' . implode(', ', $sets) . ' WHERE id = ?', $args);
