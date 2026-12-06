@@ -64,6 +64,11 @@ return [
         // Where the "Log in" buttons point once mode is 'live'. Toutify's own
         // hosted page; client_id and return_to are added automatically.
         'login_url'      => 'https://toutify.com/members/login.php',
+        // Where "Upgrade on Toutify" goes from the member area. A full
+        // address or a path. Left empty it falls back to /members/, which
+        // certainly exists — set it once Toutify has a plan page, and the
+        // site picks it up without a deploy. ?site= and ?plan= are appended.
+        'upgrade_url'    => '',
         'mode'           => 'off',
         'test_allowlist' => '',      // comma-separated emails, used by 'test'
     ],

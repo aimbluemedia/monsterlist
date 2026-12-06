@@ -107,6 +107,36 @@ function toutify_members_url(): string
 }
 
 /**
+ * Where a member upgrades their membership.
+ *
+ * Billing belongs to the account, and the account is Toutify's — so the
+ * member area sends people there to change plan rather than taking a card
+ * here. Stripe is not gone: a member who already subscribed through
+ * MonsterList keeps their subscription and the billing portal that manages
+ * it. New upgrades simply start at the place that owns the account.
+ *
+ * The exact page is a SETTING rather than a path written into the code,
+ * because Toutify's member area is not this repository's to know. Unset, the
+ * button lands on the member area itself — a page that certainly exists —
+ * rather than on a guess that 404s. Set `upgrade_url` in the toutify block of
+ * app/config.php to the real one and every button here follows, no deploy.
+ *
+ * $plan is MonsterList's key ('pro', 'featured'), passed along so the
+ * destination can preselect it. Harmless where nothing reads it.
+ */
+function toutify_upgrade_url(string $plan = ''): string
+{
+    $base = trim(toutify_cfg('upgrade_url'));
+    if ($base === '')            $base = toutify_members_url();
+    elseif ($base[0] === '/')    $base = toutify_issuer() . $base;
+
+    if ($plan === '') return $base;
+    return $base . (strpos($base, '?') === false ? '?' : '&')
+         . 'site=' . rawurlencode(toutify_client_id())
+         . '&plan=' . rawurlencode($plan);
+}
+
+/**
  * Every web address this member is associated with, best first.
  *
  * Three sources, because a member acquires addresses in three ways and any

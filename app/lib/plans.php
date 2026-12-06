@@ -99,6 +99,55 @@ function plans_above(string $plan): array
     return $out;
 }
 
+/**
+ * The bullets on a plan card, as [$included, $text] pairs.
+ *
+ * Every number quotes plans(), token_rules() and plan_feed_boost(), so a
+ * price or allowance changed in Settings changes the cards with it. The
+ * WORDING is curated rather than generated: plan_gains() returns ten lines
+ * for Free→Pro, and ten bullets on a card is a wall nobody reads. The full
+ * generated detail belongs in the comparison table on /pricing.
+ *
+ * It lives here rather than inside the pricing page because the member area
+ * now shows the same cards. Two copies of this list is two chances for the
+ * page a member reads after paying to disagree with the one that sold them.
+ */
+function plan_card_features(string $plan): array
+{
+    $tk = token_rules($plan);
+    $allowance = number_format((int)$tk['grant']) . ' tokens a month, up to '
+               . (int)$tk['promos_max'] . ' promotions';
+
+    if ($plan === 'pro') {
+        return [
+            [true, 'Everything in Free, and your listing becomes a storefront'],
+            [true, number_format(PROFILE_MAX_WORDS) . '-word profile, logo, photo gallery and video'],
+            [true, 'Your phone number and a public email address'],
+            [true, 'Verified badge, and views and click analytics'],
+            [true, $allowance],
+            [true, plan_feed_boost('pro') . ' extra days at the top of the promotions feed'],
+        ];
+    }
+    if ($plan === 'featured') {
+        return [
+            [true, 'Everything in Pro'],
+            [true, 'Priority placement on the homepage, city and category pages'],
+            [true, 'One article a month, written for you'],
+            [true, 'Posted to our ' . implode(', ', article_channels())],
+            [true, $allowance],
+            [true, plan_feed_boost('featured') . ' extra days at the top of the promotions feed'],
+        ];
+    }
+    return [
+        [true,  'Your description, category, city and website link'],
+        [true,  'Services, social and review-site links'],
+        [true,  'Shown in search, and on your city and category pages'],
+        [true,  $allowance],
+        [true,  'Read by a person before it goes live'],
+        [false, 'No phone, logo, photos, video or analytics'],
+    ];
+}
+
 /** Days a plan's promotions stay boosted at the top of the feed. */
 function plan_feed_boost(string $plan): int
 {

@@ -1,37 +1,10 @@
 <?php
-// The card bullets quote plans() and token_rules() for every number, so a
-// price or allowance changed in Settings changes this page with it. The
-// wording is curated rather than generated: plan_gains() returns ten lines for
-// Free→Pro, and ten bullets on a card is a wall nobody reads. The full,
-// generated detail is in the comparison table further down.
-$pkTok = [];
-foreach (['free','pro','featured'] as $pkK) $pkTok[$pkK] = token_rules($pkK);
-$pkFeat = [
-  'free' => [
-    [true,  'Your description, category, city and website link'],
-    [true,  'Services, social and review-site links'],
-    [true,  'Shown in search, and on your city and category pages'],
-    [true,  number_format((int)$pkTok['free']['grant']) . ' tokens a month, up to ' . (int)$pkTok['free']['promos_max'] . ' promotions'],
-    [true,  'Read by a person before it goes live'],
-    [false, 'No phone, logo, photos, video or analytics'],
-  ],
-  'pro' => [
-    [true, 'Everything in Free, and your listing becomes a storefront'],
-    [true, number_format(PROFILE_MAX_WORDS) . '-word profile, logo, photo gallery and video'],
-    [true, 'Your phone number and a public email address'],
-    [true, 'Verified badge, and views and click analytics'],
-    [true, number_format((int)$pkTok['pro']['grant']) . ' tokens a month, up to ' . (int)$pkTok['pro']['promos_max'] . ' promotions'],
-    [true, plan_feed_boost('pro') . ' extra days at the top of the promotions feed'],
-  ],
-  'featured' => [
-    [true, 'Everything in Pro'],
-    [true, 'Priority placement on the homepage, city and category pages'],
-    [true, 'One article a month, written for you'],
-    [true, 'Posted to our ' . implode(', ', article_channels())],
-    [true, number_format((int)$pkTok['featured']['grant']) . ' tokens a month, up to ' . (int)$pkTok['featured']['promos_max'] . ' promotions'],
-    [true, plan_feed_boost('featured') . ' extra days at the top of the promotions feed'],
-  ],
-];
+// The card bullets come from plan_card_features(), which quotes plans(),
+// token_rules() and plan_feed_boost() for every number — so a price or
+// allowance changed in Settings changes this page with it. The member area's
+// Plan & billing page draws the same cards from the same function.
+$pkFeat = [];
+foreach (['free','pro','featured'] as $pkK) $pkFeat[$pkK] = plan_card_features($pkK);
 ?>
 <div class="wrap">
   <section class="pk-head">

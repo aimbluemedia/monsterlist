@@ -74,7 +74,13 @@ $navIcon = function (string $n): string {
         <?= e($navSite) ?> is included with your <?= e($navBy) ?> membership.
       </p>
       <div class="mb-pills">
-        <span class="mb-pill"><i>Plan</i><b><?= e(plan_public_label($navPlan)) ?></b></span>
+        <?php // The price alongside the name. "Plan: Pro" on every page of the
+              // member area never said what Pro costs, and the only place that
+              // did was the public pricing page — which a member has to log out
+              // of their own account to read as a stranger. ?>
+        <?php $navPrice = (float)(plans()[$navPlan]['price'] ?? 0); ?>
+        <span class="mb-pill"><i>Plan</i><b><?= e(plan_public_label($navPlan)) ?><?=
+          $navPrice > 0 ? ' &middot; $' . number_format($navPrice, 0) . '/mo' : '' ?></b></span>
         <?php if (tokens_ready()): ?>
           <span class="mb-pill"><i>Promotions left</i><b><?= max(0, $navMax - $navUsed) ?> of <?= (int)$navMax ?></b></span>
         <?php endif; ?>

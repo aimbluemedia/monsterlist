@@ -17,7 +17,7 @@ $where   = trim(($cityRow['name'] ?? '') . (!empty($cityRow['region_name']) ? ',
       <b class="up-which-name"><?= e($bizName) ?></b>
       <?php if ($where !== ''): ?><span class="up-which-meta"><?= e($where) ?></span><?php endif; ?>
       <span class="up-now">
-        On the <b><?= e($plan['label']) ?></b> plan
+        On the <b><?= e(plan_public_label((string)$u['plan'])) ?></b> plan
         <?= $plan['price'] > 0 ? '· $' . number_format($plan['price'], 0) . ' a month' : '· free' ?>
       </span>
     </div>
@@ -52,7 +52,7 @@ $where   = trim(($cityRow['name'] ?? '') . (!empty($cityRow['region_name']) ? ',
           ?>
           <div class="card up-card<?= $key === 'featured' ? ' up-card-top' : '' ?>">
             <span class="up-ribbon"><?= $key === 'featured' ? 'We do the work' : 'Most popular' ?></span>
-            <h2><?= e($p['label']) ?></h2>
+            <h2><?= e(plan_public_label($key)) ?></h2>
             <div class="up-price">$<?= number_format($p['price'], 0) ?><small>/month</small></div>
             <p class="up-day"><?= e($perDay) ?></p>
             <p class="mute"><?= e($p['blurb']) ?></p>
@@ -62,17 +62,15 @@ $where   = trim(($cityRow['name'] ?? '') . (!empty($cityRow['region_name']) ? ',
               <?php foreach ($gains as $g): ?><li><?= e($g) ?></li><?php endforeach; ?>
             </ul>
 
-            <form method="post" action="/stripe/checkout"><?= csrf_field() ?>
-              <input type="hidden" name="plan" value="<?= e($key) ?>">
-              <?php // The listing travels with the payment, so Stripe returns
-                    // the member to the business they just upgraded. ?>
-              <input type="hidden" name="business_id" value="<?= (int)$biz['id'] ?>">
-              <button class="btn btn-primary btn-block btn-xl">
-                Upgrade <?= e($bizName) ?> to <?= e($p['label']) ?>
-              </button>
-            </form>
+            <?php // Billing hangs off the account, and the account is Toutify's.
+                  // The plan covers everything on it, this listing included, so
+                  // the button still names the business the member came here
+                  // about even though the change is made one level up. ?>
+            <a class="btn btn-primary btn-block btn-xl" href="<?= e(toutify_upgrade_url($key)) ?>" rel="noopener">
+              Upgrade <?= e($bizName) ?> to <?= e(plan_public_label($key)) ?> &#8599;
+            </a>
             <p class="up-note">
-              <?= number_format((int)$tk['grant']) ?> tokens a month · Cancel anytime ·
+              <?= number_format((int)$tk['grant']) ?> tokens a month · Billed on your account &middot;
               Applies to <?= e($bizName) ?>
             </p>
           </div>
