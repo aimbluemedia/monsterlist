@@ -81,6 +81,60 @@ $hours    = $enhanced ? hours_parse($b['hours'] ?? null) : [];
         </div>
       <?php endif; ?>
 
+      <?php
+      // What this business has put out, directly under About: its own links in
+      // the promotions feed, and the articles written for it.
+      //
+      // Both cards always render, on every tier, for the same reason the Social
+      // and Our Reviews cards below do — the storefront should be the same
+      // shape for every listing, and an empty card is a standing invitation to
+      // the owner rather than a gap they never see.
+      //
+      // Promotion titles go through /promotions/go/, not straight out: that is
+      // the route that counts the click, and a click from the business's own
+      // storefront is as real as one from the feed.
+      ?>
+      <div class="card card-pad" style="margin-bottom:14px">
+        <h3>My Promotions</h3>
+        <?php if ($promos): ?>
+          <ul class="sf-posts">
+            <?php foreach ($promos as $pr): ?>
+              <li>
+                <div class="sf-post-head">
+                  <span class="sf-post-chan"><?= e(promo_channel_label((string)$pr['channel'])) ?></span>
+                  <span class="sf-post-when"><?= e(date('M j, Y', strtotime((string)$pr['created_at']))) ?></span>
+                </div>
+                <a class="sf-post-title" href="/promotions/go/<?= (int)$pr['id'] ?>"
+                   target="_blank" rel="noopener nofollow"><?= e($pr['title']) ?> &#8599;</a>
+                <?php if ($pr['blurb']): ?><p class="sf-post-blurb mute"><?= e($pr['blurb']) ?></p><?php endif; ?>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+          <p class="sf-posts-foot"><a href="/promotions">See the whole feed &rarr;</a></p>
+        <?php else: ?>
+          <p class="mute" style="margin:0">No promotions running right now.</p>
+        <?php endif; ?>
+      </div>
+
+      <div class="card card-pad" style="margin-bottom:14px">
+        <h3>Articles</h3>
+        <?php if ($articles): ?>
+          <ul class="sf-posts">
+            <?php foreach ($articles as $ar): ?>
+              <li>
+                <div class="sf-post-head">
+                  <span class="sf-post-chan"><?= e(date('F Y', strtotime($ar['month'] . '-01'))) ?></span>
+                </div>
+                <a class="sf-post-title" href="<?= e($ar['url']) ?>"
+                   target="_blank" rel="noopener nofollow"><?= e($ar['topic']) ?> &#8599;</a>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php else: ?>
+          <p class="mute" style="margin:0">No articles published yet.</p>
+        <?php endif; ?>
+      </div>
+
       <?php // The long-form Profile section — paid tiers only. Free listings
             // have the About paragraph and nothing more.
             if ($enhanced && !empty($b['profile'])): ?>

@@ -123,6 +123,12 @@ function render_storefront(array $country, ?array $region, array $city, string $
     $services = rows('SELECT * FROM services WHERE business_id = ? ORDER BY id', [$b['id']]);
     $products = rows('SELECT * FROM products WHERE business_id = ? ORDER BY id', [$b['id']]);
     $reviews  = rows('SELECT * FROM reviews  WHERE business_id = ? AND status = "live" ORDER BY created_at DESC LIMIT 30', [$b['id']]);
+    // What this business has put out: its own promotions in the network feed,
+    // and the articles written for it. Both sit high on the storefront, under
+    // About, because they are the business talking rather than the directory
+    // describing it.
+    $promos   = promotions_for_business((int)$b['id']);
+    $articles = articles_for_business((int)$b['id'], (int)$b['owner_id']);
 
     $crumbs = [['name' => 'Home', 'path' => '/'], ['name' => $country['name'], 'path' => '/' . strtolower($country['code'])]];
     if ($region) $crumbs[] = ['name' => $region['name'], 'path' => region_path($region + ['country_code' => $country['code']])];
@@ -144,7 +150,7 @@ function render_storefront(array $country, ?array $region, array $city, string $
         'og'          => ['type' => 'business.business'],
         'jsonld'      => [jsonld_local_business($b, $cityFull, $path), jsonld_breadcrumbs($crumbs)],
     ];
-    view('business', compact('meta', 'country', 'region', 'city', 'b', 'gallery', 'services', 'products', 'reviews', 'crumbs', 'path', 'eventTotals'));
+    view('business', compact('meta', 'country', 'region', 'city', 'b', 'gallery', 'services', 'products', 'reviews', 'crumbs', 'path', 'eventTotals', 'promos', 'articles'));
 }
 
 // ---------- route by segment count ----------

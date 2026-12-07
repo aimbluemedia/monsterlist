@@ -101,6 +101,26 @@ function promotions_for_user(int $userId): array
          WHERE p.user_id = ? ORDER BY p.created_at DESC', [$userId]);
 }
 
+/**
+ * One listing's live promotions, newest first — what the storefront shows.
+ *
+ * Live only. A promotion waiting on a moderator has not been read by anyone
+ * yet, and the storefront is the one page where the business's own name is
+ * on everything: a rejected or pending link appearing there reads as
+ * published, whatever the member area says.
+ */
+function promotions_for_business(int $businessId, int $limit = 6): array
+{
+    if (!table_exists('promotions') || $businessId <= 0) return [];
+    $limit = max(1, min(24, $limit));
+    return rows(
+        'SELECT id, channel, title, blurb, created_at
+           FROM promotions
+          WHERE business_id = ? AND status = "live"
+          ORDER BY created_at DESC, id DESC LIMIT ' . $limit,
+        [$businessId]);
+}
+
 function promotion_owned(int $id, int $userId): ?array
 {
     return row('SELECT * FROM promotions WHERE id = ? AND user_id = ?', [$id, $userId]);

@@ -272,6 +272,27 @@ function article_for_month(int $userId, string $month = ''): ?array
                [$userId, $month ?: date('Y-m')]);
 }
 
+/**
+ * The published articles written for one listing, newest month first.
+ *
+ * Published only, and only with somewhere to read them: a storefront
+ * advertising an article nobody can open is worse than one that says
+ * nothing. Older rows carry no business_id — the column was added after the
+ * feature shipped — so those fall back to the member who owns this listing,
+ * which is the same person the article was written for.
+ */
+function articles_for_business(int $businessId, int $ownerId, int $limit = 6): array
+{
+    if (!articles_ready() || $businessId <= 0) return [];
+    $limit = max(1, min(24, $limit));
+    return rows(
+        'SELECT month, topic, url FROM articles
+          WHERE status = "published" AND url IS NOT NULL AND TRIM(url) <> ""
+            AND (business_id = ? OR (business_id IS NULL AND user_id = ?))
+          ORDER BY month DESC, id DESC LIMIT ' . $limit,
+        [$businessId, $ownerId]);
+}
+
 /** Channels the network posts a Featured member's article out to. */
 function article_channels(): array
 {
