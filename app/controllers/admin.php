@@ -1284,7 +1284,10 @@ if ($sub === 'dashboard') {
     require_superadmin();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
-        foreach (['site_name','site_tagline','site_byline','price_pro_monthly','price_featured_monthly','stripe_price_pro','stripe_price_featured','anthropic_api_key','fetch_user_agent',
+        // The API key is handled below, not in this loop: an empty box on this
+        // page means "keep what is saved", and running it through here would
+        // let any save of any other setting blank it.
+        foreach (['site_name','site_tagline','site_byline','price_pro_monthly','price_featured_monthly','stripe_price_pro','stripe_price_featured','fetch_user_agent',
                   'tokens_cost_promo',
                   'tokens_grant_free','tokens_grant_pro','tokens_grant_featured',
                   'tokens_earn_free','tokens_earn_pro','tokens_earn_featured',
@@ -1297,6 +1300,35 @@ if ($sub === 'dashboard') {
         // A checkbox posts nothing when it is off, so it cannot go through the
         // loop above — that only saves keys that arrived.
         setting_save('google_analytics_skip_staff', empty($_POST['google_analytics_skip_staff']) ? '0' : '1');
+
+        // ---- the Anthropic key: blank keeps, a tick removes ----------------
+        //
+        // The field on the form is always empty, so the only way a key is
+        // written here is somebody deliberately typing one. Removing it takes
+        // the checkbox, so neither a stray save nor a browser filling in a
+        // password field can take the feature down.
+        $aiMsg = '';
+        if (!empty($_POST['anthropic_api_key_remove'])) {
+            setting_save('anthropic_api_key', '');
+            $aiMsg = ' The AI key was removed.';
+        } elseif (isset($_POST['anthropic_api_key']) && trim((string)$_POST['anthropic_api_key']) !== '') {
+            // Trimmed, because a key pasted from a web page arrives with a
+            // trailing newline more often than not, and a newline in an HTTP
+            // header is what "invalid x-api-key" looks like from the outside.
+            setting_save('anthropic_api_key', trim((string)$_POST['anthropic_api_key']));
+            $bad   = ai_key_shape();
+            $aiMsg = $bad === '' ? ' The AI key was saved.' : ' The AI key was saved, but ' . lcfirst($bad);
+        }
+
+        // "Test this key now" — the button lives on the settings form, so the
+        // save above has already stored anything just pasted. One token, so
+        // the answer costs nothing worth counting.
+        if (!empty($_POST['ai_test'])) {
+            $fail   = ai_key_test();
+            $aiMsg .= $fail === ''
+                ? ' AI key test: the API accepted the key.'
+                : ' AI key test FAILED — ' . $fail;
+        }
 
         // The Measurement ID is checked rather than stored as typed. A wrong id
         // fails silently: the page loads Google's script, Google accepts the
@@ -1317,7 +1349,14 @@ if ($sub === 'dashboard') {
                 flash_set('error', 'Measurement ID not saved — kept the previous one. ' . ga_id_problem($gaRaw));
             }
         }
-        flash_set('success', 'Settings saved.' . $gaMsg);
+        // A failed key test is not a failed save: say both, and say the bad
+        // news loudly, because "Settings saved" over a dead key is how this
+        // went unnoticed until a member hit it.
+        if (strpos($aiMsg, 'FAILED') !== false || strpos($aiMsg, 'but ') !== false) {
+            flash_set('error', 'Settings saved.' . $gaMsg . $aiMsg);
+        } else {
+            flash_set('success', 'Settings saved.' . $gaMsg . $aiMsg);
+        }
         redirect('/superadmin/settings');
     }
     view_raw('admin/settings', compact('meta', 'u'));

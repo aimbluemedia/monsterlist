@@ -63,9 +63,38 @@
   <p class="mute" style="font-size:.85rem">Lets members auto-fill the New Listing form from their website.
   Get an API key at <a href="https://platform.claude.com" target="_blank" rel="noopener" style="color:var(--accent)">platform.claude.com</a> → API keys.
   Each fill costs a few cents; members are limited to 10 per hour.</p>
-  <label>Anthropic API key <?= setting('anthropic_api_key') !== '' ? '<span class="badge badge-live">configured</span>' : '<span class="badge badge-pending">not set</span>' ?></label>
-  <input type="password" name="anthropic_api_key" value="<?= e(setting('anthropic_api_key')) ?>" placeholder="sk-ant-..." autocomplete="off">
-  <p class="form-note">Leave empty to hide the AI fill feature from members.</p>
+  <?php // The key is NEVER written back into this page. It used to be, inside a
+        // password field, which put a live secret in the HTML of every visit to
+        // this page — and invited the browser's password manager to overwrite
+        // the field with the admin's own site password, which then got saved
+        // over the key on the next save of any setting on this page. That is
+        // the shape of a key that was working on Tuesday and is "invalid" on
+        // Wednesday with nobody having touched it.
+        //
+        // So: blank field, blank means keep, and a deliberate tick to remove.
+        $aiSet   = setting('anthropic_api_key') !== '';
+        $aiShape = ai_key_shape();
+  ?>
+  <label>Anthropic API key <?= $aiSet ? '<span class="badge badge-live">configured</span>' : '<span class="badge badge-pending">not set</span>' ?></label>
+  <input type="password" name="anthropic_api_key" value="" placeholder="<?= $aiSet ? 'Saved — leave blank to keep it' : 'sk-ant-...' ?>" autocomplete="new-password">
+  <p class="form-note">
+    <?= $aiSet
+        ? 'A key is saved. Leave this blank to keep it; type a new one to replace it.'
+        : 'Paste a key to switch on AI fill for members. Leave empty to hide the feature.' ?>
+  </p>
+  <?php if ($aiSet): ?>
+    <?php // What is wrong with it, without showing it. ?>
+    <?php if ($aiShape !== ''): ?>
+      <p class="form-note" style="color:var(--red);font-weight:700">⚠ <?= e($aiShape) ?> Paste it again above.</p>
+    <?php endif; ?>
+    <p class="form-note">
+      <button type="submit" name="ai_test" value="1" class="btn btn-ghost btn-sm">Test this key now</button>
+      <span class="mute">Asks the API one short question and reports what it says.</span>
+    </p>
+    <label style="font-weight:500;margin-top:6px">
+      <input type="checkbox" name="anthropic_api_key_remove" value="1" style="width:auto"> Remove the saved key
+    </label>
+  <?php endif; ?>
 
   <?php // Some sites answer 403 to anything that does not look like a browser.
         // What satisfies them changes, so the string is editable rather than

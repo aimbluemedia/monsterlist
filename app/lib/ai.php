@@ -15,6 +15,59 @@ function ai_configured(): bool
     return ai_api_key() !== '';
 }
 
+/**
+ * What is wrong with the stored key, in words, WITHOUT showing the key.
+ *
+ * A key that has been mangled — a stray space, half of it missing, the admin's
+ * own password dropped in by a browser's password manager — is refused by the
+ * API with "invalid x-api-key", and nothing on any screen here said which key
+ * was stored or what shape it was in. This says enough to recognise a mangled
+ * key and not one character more: never the key, never part of it.
+ *
+ * Returns '' when it looks right. Looking right is not the same as working —
+ * only ai_key_test() can say that — but a key that fails this never will.
+ */
+function ai_key_shape(): string
+{
+    $raw = $GLOBALS['config']['anthropic']['api_key'] ?? '';
+    if ($raw === '') $raw = setting('anthropic_api_key');
+    if ($raw === '') return 'No key is set.';
+
+    // Compared against the raw value, not a trimmed one: whitespace inside an
+    // HTTP header is exactly the fault being looked for, and trimming it here
+    // would hide the thing this function exists to find.
+    if (trim($raw) !== $raw)                    return 'The key has a space or line break at one end.';
+    if (preg_match('/\s/', $raw))               return 'The key has a space or line break inside it.';
+    if (preg_match('/[^\x21-\x7E]/', $raw))     return 'The key has a character that cannot go in a request header — it may have been pasted from a styled page.';
+    if (strpos($raw, 'sk-ant-') !== 0)          return 'The key does not start with "sk-ant-", so it is probably not an Anthropic key.';
+    if (strlen($raw) < 40)                      return 'The key is only ' . strlen($raw) . ' characters — it looks cut short.';
+    return '';
+}
+
+/**
+ * Ask the API whether the key works, right now.
+ *
+ * One token, the cheapest question there is. Returns '' on success and the
+ * reason on failure, so an admin can tell "the key is wrong" from "the site
+ * cannot reach the API" without reading a member's bug report to find out.
+ */
+function ai_key_test(): string
+{
+    if (!ai_configured()) return 'No key is set.';
+    $shape = ai_key_shape();
+    if ($shape !== '') return $shape;
+
+    ai_request([
+        'model'      => ai_model(),
+        'max_tokens' => 1,
+        'messages'   => [['role' => 'user', 'content' => 'Hi']],
+    ], 20, $err);
+
+    // A reply that stops at the token ceiling is still a reply: the key was
+    // accepted, which is the whole question.
+    return (string)($err ?? '');
+}
+
 /** Which model to ask. One place, so the two callers cannot drift apart. */
 function ai_model(): string
 {
@@ -57,8 +110,22 @@ function ai_request(array $body, int $timeout, ?string &$error = null): ?array
     curl_close($ch);
 
     $data = json_decode($resp, true);
-    if (!is_array($data))          { $error = 'The AI service sent something that was not a reply.'; return null; }
-    if (isset($data['error']))     { $error = 'AI service error: ' . ($data['error']['message'] ?? 'unknown'); return null; }
+    if (!is_array($data)) { $error = 'The AI service sent something that was not a reply.'; return null; }
+
+    // An error from the API is OUR fault, not the member's — a key that has
+    // been mangled, a plan out of credit, a model that is not enabled. The
+    // member was being shown it verbatim ("invalid x-api-key"), which names
+    // nothing they can act on and quietly tells the world which header the
+    // site sends. They get a plain sentence and the form; the detail goes to
+    // the error log, and to staff on screen, who are the ones who can fix it.
+    if (isset($data['error'])) {
+        $detail = (string)($data['error']['message'] ?? 'unknown');
+        error_log('MonsterList AI: ' . $detail . ' — check Admin → Settings → AI fill');
+        $error = is_admin()
+            ? 'AI service error: ' . $detail
+            : 'AI fill is not available right now. Fill the form in below instead — nothing is lost.';
+        return null;
+    }
     return $data;
 }
 
