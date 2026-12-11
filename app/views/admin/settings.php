@@ -72,9 +72,21 @@
         // Wednesday with nobody having touched it.
         //
         // So: blank field, blank means keep, and a deliberate tick to remove.
-        $aiSet   = setting('anthropic_api_key') !== '';
-        $aiShape = ai_key_shape();
+        $aiSet    = setting('anthropic_api_key') !== '';
+        $aiShape  = ai_key_shape();
+        $aiFrom   = ai_key_source();
+        $aiLen    = ai_key_length();
   ?>
+
+  <?php if ($aiFrom === 'config'): ?>
+    <?php // config.php wins over this box, silently. Say so here, or the next
+          // hour goes on pasting keys into a field that is not being read. ?>
+    <p class="form-note" style="color:var(--red);font-weight:700">
+      ⚠ A key is set in <code>app/config.php</code>, and that one wins. The box below is
+      not being used — editing it changes nothing until the <code>api_key</code> line in
+      <code>app/config.php</code> is emptied (<code>'api_key' =&gt; '',</code>).
+    </p>
+  <?php endif; ?>
   <label>Anthropic API key <?= $aiSet ? '<span class="badge badge-live">configured</span>' : '<span class="badge badge-pending">not set</span>' ?></label>
   <input type="password" name="anthropic_api_key" value="" placeholder="<?= $aiSet ? 'Saved — leave blank to keep it' : 'sk-ant-...' ?>" autocomplete="new-password">
   <p class="form-note">
@@ -82,8 +94,13 @@
         ? 'A key is saved. Leave this blank to keep it; type a new one to replace it.'
         : 'Paste a key to switch on AI fill for members. Leave empty to hide the feature.' ?>
   </p>
-  <?php if ($aiSet): ?>
-    <?php // What is wrong with it, without showing it. ?>
+  <?php if ($aiSet || $aiFrom === 'config'): ?>
+    <?php // What is wrong with it, without showing it. The length is a count,
+          // which is the one fact that separates a whole key from half of one. ?>
+    <p class="form-note">
+      In use: the key from <b><?= $aiFrom === 'config' ? 'app/config.php' : 'this page' ?></b>,
+      <?= (int)$aiLen ?> characters long<?= $aiLen > 0 && $aiLen < 80 ? ' — a real one is about 100' : '' ?>.
+    </p>
     <?php if ($aiShape !== ''): ?>
       <p class="form-note" style="color:var(--red);font-weight:700">⚠ <?= e($aiShape) ?> Paste it again above.</p>
     <?php endif; ?>

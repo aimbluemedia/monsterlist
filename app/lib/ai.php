@@ -10,6 +10,33 @@ function ai_api_key(): string
     return $key !== '' ? $key : setting('anthropic_api_key');
 }
 
+/**
+ * WHICH of the two places the key actually comes from: 'config', 'settings'
+ * or '' when there is none.
+ *
+ * config.php wins, silently. So an admin can paste a fresh key into Settings,
+ * watch it save, test it, and be told it is invalid — while the site keeps
+ * sending a stale key from a file the Settings page never mentions. Nothing
+ * on screen said which one was in play. Now it does.
+ */
+function ai_key_source(): string
+{
+    if (trim((string)($GLOBALS['config']['anthropic']['api_key'] ?? '')) !== '') return 'config';
+    return setting('anthropic_api_key') !== '' ? 'settings' : '';
+}
+
+/**
+ * How long the key in use is. A COUNT, never any of the key itself.
+ *
+ * A real Anthropic key is about 100 characters. One that passes every other
+ * check and comes in well under that is a half-copied paste — the browser
+ * selection stopped early — which looks perfectly healthy and is refused.
+ */
+function ai_key_length(): int
+{
+    return strlen(ai_api_key());
+}
+
 function ai_configured(): bool
 {
     return ai_api_key() !== '';
@@ -40,7 +67,10 @@ function ai_key_shape(): string
     if (preg_match('/\s/', $raw))               return 'The key has a space or line break inside it.';
     if (preg_match('/[^\x21-\x7E]/', $raw))     return 'The key has a character that cannot go in a request header — it may have been pasted from a styled page.';
     if (strpos($raw, 'sk-ant-') !== 0)          return 'The key does not start with "sk-ant-", so it is probably not an Anthropic key.';
-    if (strlen($raw) < 40)                      return 'The key is only ' . strlen($raw) . ' characters — it looks cut short.';
+    // A real key is around 100 characters. Anything much under that passed
+    // every other check and will still be refused, because it is half a key:
+    // the copy stopped early. Worth saying before the API says it less kindly.
+    if (strlen($raw) < 80)                      return 'The key is only ' . strlen($raw) . ' characters, and a real one is about 100 — it looks cut short, so copy the whole thing.';
     return '';
 }
 
