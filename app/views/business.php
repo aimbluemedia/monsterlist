@@ -202,6 +202,30 @@ $hours    = $enhanced ? hours_parse($b['hours'] ?? null) : [];
         <?php endif; ?>
       </div>
 
+      <?php
+      // The lead form, directly under the reviews — the order a visitor makes
+      // up their mind in. They read what the business does, then what other
+      // people say about it, and the moment they are convinced is the moment
+      // to put a form in front of them. Further down the page is after they
+      // have decided to ring somebody else.
+      //
+      // It has its own card rather than taking its turn in the embed loop
+      // below, and the loop skips it, so it cannot be rendered twice. Like
+      // Social Media and Our Reviews above, the card is always here: the
+      // storefront keeps one shape, and an owner who has not set one up sees
+      // the gap on their own page.
+      $sfLead = embed_slot('leadform');
+      $sfLeadHtml = embed_render($b, 'leadform');
+      ?>
+      <div class="card card-pad sf-embed" id="sf-leadform" style="margin-bottom:14px">
+        <h3><?= e($sfLead['heading'] ?? 'Request a quote') ?></h3>
+        <?php if ($sfLeadHtml !== ''): ?>
+          <?= $sfLeadHtml ?>
+        <?php else: ?>
+          <p class="mute" style="margin:0">No quote form added yet.<?= $addPrompt ?></p>
+        <?php endif; ?>
+      </div>
+
       <?php if ($enhanced && $gallery): ?>
         <div class="card card-pad" style="margin-bottom:14px">
           <h3>Photos</h3>
@@ -236,6 +260,7 @@ $hours    = $enhanced ? hours_parse($b['hours'] ?? null) : [];
             // Each block is skipped silently when its slot is empty, so a
             // storefront never carries an empty heading. ?>
       <?php foreach (embed_slots() as $sfEk => $sfE): ?>
+        <?php if ($sfEk === 'leadform') continue;   // has its own card, under the reviews ?>
         <?php $sfHtml = embed_render($b, $sfEk); ?>
         <?php if ($sfHtml !== ''): ?>
           <div class="card card-pad sf-embed" id="sf-<?= e($sfEk) ?>" style="margin-bottom:14px">
