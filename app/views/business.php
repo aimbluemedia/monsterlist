@@ -81,6 +81,27 @@ $hours    = $enhanced ? hours_parse($b['hours'] ?? null) : [];
         </div>
       <?php endif; ?>
 
+      <?php if ($services): ?>
+        <?php
+        // The setup wizard stores a bare name; the pro storefront editor can add
+        // a description and price. Show the plain ones as tags and keep the
+        // detailed ones as rows, rather than a list of half-empty rows.
+        $svcTags = array_filter($services, fn($s) => !$s['description'] && !$s['price']);
+        $svcRows = array_filter($services, fn($s) => $s['description'] || $s['price']);
+        ?>
+        <div class="card card-pad" style="margin-bottom:14px">
+          <h3>Services</h3>
+          <?php if ($svcTags): ?>
+            <div class="svc-tags">
+              <?php foreach ($svcTags as $s): ?><span class="svc-tag"><?= e($s['name']) ?></span><?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+          <?php foreach ($svcRows as $s): ?>
+            <div class="info-row"><span><strong><?= e($s['name']) ?></strong><?php if ($s['description']): ?> <span class="mute">— <?= e($s['description']) ?></span><?php endif; ?></span><span class="mute"><?= e($s['price']) ?></span></div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+
       <?php
       // What this business has put out, directly under About: its own links in
       // the promotions feed, and the articles written for it.
@@ -141,27 +162,6 @@ $hours    = $enhanced ? hours_parse($b['hours'] ?? null) : [];
         <div class="card card-pad" style="margin-bottom:14px">
           <h3>Profile</h3>
           <div class="sf-profile"><?= nl2br(e($b['profile'])) ?></div>
-        </div>
-      <?php endif; ?>
-
-      <?php if ($services): ?>
-        <?php
-        // The setup wizard stores a bare name; the pro storefront editor can add
-        // a description and price. Show the plain ones as tags and keep the
-        // detailed ones as rows, rather than a list of half-empty rows.
-        $svcTags = array_filter($services, fn($s) => !$s['description'] && !$s['price']);
-        $svcRows = array_filter($services, fn($s) => $s['description'] || $s['price']);
-        ?>
-        <div class="card card-pad" style="margin-bottom:14px">
-          <h3>Services</h3>
-          <?php if ($svcTags): ?>
-            <div class="svc-tags">
-              <?php foreach ($svcTags as $s): ?><span class="svc-tag"><?= e($s['name']) ?></span><?php endforeach; ?>
-            </div>
-          <?php endif; ?>
-          <?php foreach ($svcRows as $s): ?>
-            <div class="info-row"><span><strong><?= e($s['name']) ?></strong><?php if ($s['description']): ?> <span class="mute">— <?= e($s['description']) ?></span><?php endif; ?></span><span class="mute"><?= e($s['price']) ?></span></div>
-          <?php endforeach; ?>
         </div>
       <?php endif; ?>
 
